@@ -13,6 +13,7 @@ import authRoutes from './routes/authRoutes.js';
 import developerRoutes from './routes/developerRoutes.js';
 import projectRoutes from './routes/projectRoutes.js';
 import workspaceRoutes from './routes/workspaceRoutes.js';
+import notificationRoutes from './routes/notificationRoutes.js';
 import { initEditorSocket } from './socket/editorSocket.js';
 
 dotenv.config();
@@ -32,6 +33,7 @@ const io = new SocketIOServer(server, {
 });
 
 initEditorSocket(io);
+app.set('io', io);
 
 // Connect database
 connectDB();
@@ -49,6 +51,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/developers', developerRoutes);
 app.use('/api/projects', projectRoutes);
 app.use('/api/workspaces', workspaceRoutes);
+app.use('/api/notifications', notificationRoutes);
 
 // Frontend static assets & SPA routing fallback (when built)
 const frontendDistPath = path.resolve(__dirname, '../frontend/dist');

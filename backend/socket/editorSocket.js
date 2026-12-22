@@ -50,6 +50,11 @@ export const initEditorSocket = (io) => {
       activeRoom = null;
     };
 
+    socket.on('user:register', ({ userId, email }) => {
+      if (userId) socket.join(`user:${userId}`);
+      if (email) socket.join(`user:${email}`);
+    });
+
     socket.on('workspace:join', ({ projectId, user }) => {
       leaveCurrentRoom();
 

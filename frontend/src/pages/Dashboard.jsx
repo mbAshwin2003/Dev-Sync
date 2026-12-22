@@ -1,8 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth, API_URL } from '../context/AuthContext';
+import { useNotifications } from '../context/NotificationContext';
 import Card from '../components/Card';
 import SearchBar from '../components/SearchBar';
 import { LayoutDashboard, Plus, Send, Sparkles, FolderKanban } from 'lucide-react';
+
+const LOCAL_PROJECTS_KEY = 'devsync_local_projects';
 
 const MOCK_PROJECTS = [
   {
@@ -11,7 +14,7 @@ const MOCK_PROJECTS = [
     description: 'Developing an open-source extension that uses machine learning to write code tests automatically for React applications.',
     skillsRequired: ['React', 'TypeScript', 'Node.js', 'LLMs', 'VS Code API'],
     status: 'searching',
-    owner: { name: 'Sarah Connor', avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=80&h=80&q=80' }
+    owner: { _id: 'mock-dev-2', name: 'Sarah Connor', email: 'sarah@cyberdyne.io', avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=80&h=80&q=80' }
   },
   {
     _id: 'mock-proj-2',
@@ -19,7 +22,7 @@ const MOCK_PROJECTS = [
     description: 'A Web3 project matching clients with freelancers with smart contract-based payments and escrow mechanisms.',
     skillsRequired: ['Solidity', 'Ethereum', 'React', 'Ethers.js'],
     status: 'active',
-    owner: { name: 'Vitalik Nakamoto', avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=80&h=80&q=80' }
+    owner: { _id: 'mock-dev-3', name: 'Vitalik Nakamoto', email: 'vitalik@ethereum.org', avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=80&h=80&q=80' }
   },
   {
     _id: 'mock-proj-3',
@@ -27,25 +30,75 @@ const MOCK_PROJECTS = [
     description: 'An IoT dashboard built to monitor soil moisture, temperature, and automation controls for hobby farmers.',
     skillsRequired: ['React', 'Python', 'MQTT', 'Raspberry Pi'],
     status: 'searching',
-    owner: { name: 'Marcus Miller', avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=80&h=80&q=80' }
+    owner: { _id: 'mock-dev-4', name: 'Marcus Miller', email: 'marcus@miller-iot.com', avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=80&h=80&q=80' }
   }
 ];
 
+const readLocalProjects = () => {
+  try {
+    const raw = localStorage.getItem(LOCAL_PROJECTS_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+};
+
+const writeLocalProjects = (list) => {
+  try {
+    localStorage.setItem(LOCAL_PROJECTS_KEY, JSON.stringify(list));
+  } catch {
+    // ignore storage errors
+  }
+};
+
+const filterProjectList = (list, searchQuery, skillsFilter) => {
+  let filtered = [...list];
+  if (searchQuery) {
+    const q = searchQuery.toLowerCase();
+    filtered = filtered.filter(
+      (p) => p.title.toLowerCase().includes(q) || p.description.toLowerCase().includes(q)
+    );
+  }
+  if (skillsFilter) {
+    const filterArray = skillsFilter.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+    if (filterArray.length > 0) {
+      filtered = filtered.filter((p) =>
+        (p.skillsRequired || []).some((s) => filterArray.includes(s.toLowerCase()))
+      );
+    }
+  }
+  return filtered;
+};
+
 const Dashboard = () => {
   const { user, token } = useAuth();
+  const { sendJoinRequest, hasRequestedProject, isAcceptedProject } = useNotifications();
   const [projects, setProjects] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [skillsFilter, setSkillsFilter] = useState('');
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [feedbackMsg, setFeedbackMsg] = useState('');
 
   // Form State
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [skillsRequired, setSkillsRequired] = useState('');
 
-  const fetchProjects = async () => {
+  const fetchProjects = useCallback(async () => {
     setLoading(true);
+    const localProjects = readLocalProjects();
+
+    const mergeAll = (primaryList) => {
+      const map = new Map();
+      [...primaryList, ...localProjects, ...MOCK_PROJECTS].forEach((proj) => {
+        if (proj && proj._id && !map.has(String(proj._id))) {
+          map.set(String(proj._id), proj);
+        }
+      });
+      return filterProjectList(Array.from(map.values()), searchQuery, skillsFilter);
+    };
+
     try {
       const queryParams = new URLSearchParams();
       if (searchQuery) queryParams.append('search', searchQuery);
@@ -54,47 +107,28 @@ const Dashboard = () => {
       const res = await fetch(`${API_URL}/projects?${queryParams.toString()}`);
       if (res.ok) {
         const data = await res.json();
-        // If API succeeded but database returned empty, merge with mock projects
-        if (data.length === 0 && !searchQuery && !skillsFilter) {
-          setProjects(MOCK_PROJECTS);
-        } else {
-          setProjects(data);
-        }
+        setProjects(mergeAll(Array.isArray(data) ? data : []));
       } else {
         throw new Error('API failed');
       }
-    } catch (err) {
+    } catch {
       console.warn('Could not fetch projects from API, using simulated state.');
-      // Filter mock projects locally
-      let filtered = [...MOCK_PROJECTS];
-      if (searchQuery) {
-        filtered = filtered.filter(p => 
-          p.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
-          p.description.toLowerCase().includes(searchQuery.toLowerCase())
-        );
-      }
-      if (skillsFilter) {
-        const filterArray = skillsFilter.split(',').map(s => s.trim().toLowerCase());
-        filtered = filtered.filter(p => 
-          p.skillsRequired.some(s => filterArray.includes(s.toLowerCase()))
-        );
-      }
-      setProjects(filtered);
+      setProjects(mergeAll([]));
     } finally {
       setLoading(false);
     }
-  };
+  }, [searchQuery, skillsFilter]);
 
   useEffect(() => {
     fetchProjects();
-  }, [searchQuery, skillsFilter]);
+  }, [fetchProjects]);
 
   const handleCreateProject = async (e) => {
     e.preventDefault();
     const projectData = {
       title,
       description,
-      skillsRequired: skillsRequired.split(',').map(s => s.trim())
+      skillsRequired: skillsRequired.split(',').map((s) => s.trim()).filter(Boolean)
     };
 
     try {
@@ -109,19 +143,29 @@ const Dashboard = () => {
         });
         if (res.ok) {
           const newProject = await res.json();
-          setProjects([newProject, ...projects]);
+          setProjects((prev) => [newProject, ...prev]);
           resetForm();
           return;
         }
       }
-      // Mock creation fallback
+      // Mock / local creation fallback (persisted in localStorage)
+      const currentUserId = String(user?._id || user?.id || 'local-user');
       const mockProject = {
         _id: `mock-proj-${Date.now()}`,
         ...projectData,
         status: 'searching',
-        owner: { name: user?.name || 'You', avatar: user?.avatar }
+        owner: {
+          _id: currentUserId,
+          id: currentUserId,
+          name: user?.name || 'You',
+          email: user?.email || '',
+          avatar: user?.avatar || ''
+        },
+        members: [currentUserId]
       };
-      setProjects([mockProject, ...projects]);
+      const existingLocal = readLocalProjects();
+      writeLocalProjects([mockProject, ...existingLocal]);
+      setProjects((prev) => [mockProject, ...prev]);
       resetForm();
     } catch (err) {
       console.error('Failed to post project', err);
@@ -135,8 +179,36 @@ const Dashboard = () => {
     setShowCreateModal(false);
   };
 
-  const handleJoinProject = (project) => {
-    alert(`Request sent to join "${project.title}"! The project owner will contact you at your email.`);
+  const handleJoinProject = async (project) => {
+    const result = await sendJoinRequest(project);
+    if (result.success) {
+      setFeedbackMsg(`Join request sent to ${project.owner?.name || 'the project owner'} for "${project.title}".`);
+      setTimeout(() => setFeedbackMsg(''), 4000);
+    }
+  };
+
+  const checkIsOwner = (project) => {
+    if (!user || !project) return false;
+    const myId = String(user._id || user.id || '');
+    const ownerId = String(project.owner?._id || project.owner?.id || project.owner || '');
+    if (myId && ownerId && myId === ownerId) return true;
+    if (user.email && project.owner?.email && user.email.toLowerCase() === project.owner.email.toLowerCase()) {
+      return true;
+    }
+    return false;
+  };
+
+  const checkIsMember = (project) => {
+    if (!user || !project) return false;
+    if (isAcceptedProject(project._id)) return true;
+    const myId = String(user._id || user.id || '');
+    const members = Array.isArray(project.members) ? project.members : [];
+    return members.some((m) => {
+      const mId = String(m?._id || m?.id || m || '');
+      if (myId && mId && myId === mId) return true;
+      if (user.email && m?.email && user.email.toLowerCase() === m.email.toLowerCase()) return true;
+      return false;
+    });
   };
 
   return (
@@ -199,6 +271,21 @@ const Dashboard = () => {
 
       {/* Projects Grid */}
       <h2 style={{ fontSize: '1.75rem', fontWeight: 700, marginBottom: '16px' }}>Open Projects</h2>
+      {feedbackMsg && (
+        <div
+          className="glass-panel"
+          style={{
+            padding: '12px 16px',
+            marginBottom: '16px',
+            borderColor: 'hsl(var(--success) / 0.45)',
+            color: 'hsl(var(--success))',
+            fontSize: '0.9rem',
+            fontWeight: 500
+          }}
+        >
+          {feedbackMsg}
+        </div>
+      )}
       {loading ? (
         <div style={{ textAlign: 'center', padding: '40px', color: 'hsl(var(--muted))' }}>Loading projects...</div>
       ) : projects.length === 0 ? (
@@ -208,7 +295,15 @@ const Dashboard = () => {
       ) : (
         <div className="grid">
           {projects.map((project) => (
-            <Card key={project._id} type="project" data={project} onAction={handleJoinProject} />
+            <Card
+              key={project._id}
+              type="project"
+              data={project}
+              isOwner={checkIsOwner(project)}
+              isMember={checkIsMember(project)}
+              hasRequested={hasRequestedProject(project._id)}
+              onAction={handleJoinProject}
+            />
           ))}
         </div>
       )}
