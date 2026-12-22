@@ -2,14 +2,15 @@ import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
-import { Sun, Moon, LogOut, Users, Briefcase, User as UserIcon } from 'lucide-react';
+import { Sun, Moon, LogOut, Users, Briefcase, User as UserIcon, Code2 } from 'lucide-react';
 
 const Navbar = () => {
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const location = useLocation();
 
-  const isActive = (path) => location.pathname === path;
+  const isActive = (path) =>
+    path === '/editor' ? location.pathname.startsWith('/editor') : location.pathname === path;
 
   return (
     <nav className="navbar">
@@ -33,6 +34,12 @@ const Navbar = () => {
                 <Link to="/partners" className={`nav-link ${isActive('/partners') ? 'active' : ''}`}>
                   <Users size={16} style={{ marginRight: '6px', verticalAlign: 'middle' }} />
                   Find Partners
+                </Link>
+              </li>
+              <li>
+                <Link to="/editor" className={`nav-link ${isActive('/editor') ? 'active' : ''}`}>
+                  <Code2 size={16} style={{ marginRight: '6px', verticalAlign: 'middle' }} />
+                  Code Editor
                 </Link>
               </li>
               <li>
@@ -62,7 +69,7 @@ const Navbar = () => {
                 </button>
               </div>
             ) : (
-              <Link to="/profile" className="glow-btn" style={{ padding: '8px 16px', fontSize: '0.85rem' }}>
+              <Link to="/signin" className="glow-btn" style={{ padding: '8px 16px', fontSize: '0.85rem' }}>
                 Sign In
               </Link>
             )}

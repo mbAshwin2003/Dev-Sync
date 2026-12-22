@@ -1,21 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { User, Mail, Github, Linkedin, Lock, Save, Edit, UserPlus, LogIn, CheckCircle } from 'lucide-react';
-import GoogleAuthButton from '../components/GoogleAuthButton';
+import { Mail, Github, Linkedin, Save, Edit, CheckCircle } from 'lucide-react';
 
 const Profile = () => {
-  const navigate = useNavigate();
-  const { user, login, register, updateProfile } = useAuth();
-  const [isRegisterMode, setIsRegisterMode] = useState(false);
+  const { user, updateProfile } = useAuth();
   const [isEditMode, setIsEditMode] = useState(false);
   const [error, setError] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-
-  // Authentication Fields
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
 
   // Profile Edit Fields
   const [editName, setEditName] = useState('');
@@ -36,23 +27,9 @@ const Profile = () => {
     }
   }, [user]);
 
-  const handleAuthSubmit = async (e) => {
-    e.preventDefault();
-    setError('');
-    setSubmitting(true);
-    try {
-      if (isRegisterMode) {
-        await register(name, email, password);
-      } else {
-        await login(email, password);
-      }
-      navigate('/');
-    } catch (err) {
-      setError(err.message || 'Authentication failed');
-    } finally {
-      setSubmitting(false);
-    }
-  };
+  if (!user) {
+    return <Navigate to="/" replace />;
+  }
 
   const handleSaveProfile = async (e) => {
     e.preventDefault();
@@ -85,100 +62,25 @@ const Profile = () => {
     setIsEditMode(true);
   };
 
-  if (!user) {
-    return (
-      <div className="container" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 'calc(100vh - 100px)', padding: '20px' }}>
-        <div className="glass-panel" style={{ width: '100%', maxWidth: '440px', padding: '40px 32px' }}>
-          <h2 style={{ fontSize: '2rem', fontWeight: 800, textAlign: 'center', marginBottom: '8px' }}>
-            <span className="gradient-text">{isRegisterMode ? 'Create Account' : 'Welcome Back'}</span>
-          </h2>
-          <p style={{ color: 'hsl(var(--muted))', textAlign: 'center', marginBottom: '32px' }}>
-            {isRegisterMode ? 'Join DevSync to find matching partners' : 'Sign in to access your dashboard'}
-          </p>
-
-          {error && (
-            <div style={{ padding: '12px', background: 'rgba(239, 68, 68, 0.1)', color: 'rgb(239, 68, 68)', border: '1px solid rgba(239, 68, 68, 0.2)', borderRadius: '8px', fontSize: '0.85rem', marginBottom: '20px' }}>
-              {error}
-            </div>
-          )}
-
-          <div style={{ marginBottom: '20px' }}>
-            <GoogleAuthButton
-              onSuccess={() => navigate('/')}
-              onError={(err) => setError(err)}
-            />
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', margin: '20px 0', gap: '12px' }}>
-            <div style={{ flex: 1, height: '1px', background: 'hsl(var(--card-border))' }} />
-            <span style={{ fontSize: '0.78rem', color: 'hsl(var(--muted))', textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 600 }}>
-              or continue with email
-            </span>
-            <div style={{ flex: 1, height: '1px', background: 'hsl(var(--card-border))' }} />
-          </div>
-
-          <form onSubmit={handleAuthSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
-            {isRegisterMode && (
-              <div style={{ position: 'relative' }}>
-                <User size={16} style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: 'hsl(var(--muted))' }} />
-                <input
-                  type="text"
-                  required
-                  placeholder="Full Name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  style={{ paddingLeft: '44px' }}
-                />
-              </div>
-            )}
-            <div style={{ position: 'relative' }}>
-              <Mail size={16} style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: 'hsl(var(--muted))' }} />
-              <input
-                type="email"
-                required
-                placeholder="Email Address"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                style={{ paddingLeft: '44px' }}
-              />
-            </div>
-            <div style={{ position: 'relative' }}>
-              <Lock size={16} style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: 'hsl(var(--muted))' }} />
-              <input
-                type="password"
-                required
-                placeholder="Password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                style={{ paddingLeft: '44px' }}
-              />
-            </div>
-
-            <button type="submit" className="glow-btn" disabled={submitting} style={{ justifyContent: 'center', padding: '12px', marginTop: '10px', opacity: submitting ? 0.7 : 1, cursor: submitting ? 'not-allowed' : 'pointer' }}>
-              {submitting ? (
-                <span style={{ display: 'inline-block', width: '16px', height: '16px', border: '2px solid rgba(255,255,255,0.4)', borderTopColor: '#fff', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
-              ) : isRegisterMode ? <UserPlus size={16} /> : <LogIn size={16} />}
-              {submitting ? (isRegisterMode ? 'Creating Account...' : 'Signing In...') : isRegisterMode ? 'Register' : 'Login'}
-            </button>
-          </form>
-
-          <p style={{ textAlign: 'center', marginTop: '24px', fontSize: '0.9rem', color: 'hsl(var(--muted))' }}>
-            {isRegisterMode ? 'Already have an account?' : "Don't have an account yet?"}{' '}
-            <button 
-              onClick={() => { setIsRegisterMode(!isRegisterMode); setError(''); }}
-              style={{ background: 'none', border: 'none', color: 'hsl(var(--primary))', cursor: 'pointer', fontWeight: 600, padding: 0 }}
-            >
-              {isRegisterMode ? 'Sign In' : 'Sign Up'}
-            </button>
-          </p>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="container" style={{ padding: '60px 20px' }}>
       <div className="glass-panel" style={{ padding: '40px', maxWidth: '800px', margin: '0 auto' }}>
+        {error && (
+          <div
+            style={{
+              padding: '12px 14px',
+              background: 'rgba(239, 68, 68, 0.1)',
+              color: 'rgb(239, 68, 68)',
+              border: '1px solid rgba(239, 68, 68, 0.25)',
+              borderRadius: '8px',
+              fontSize: '0.85rem',
+              marginBottom: '20px',
+            }}
+          >
+            {error}
+          </div>
+        )}
+
         {isEditMode ? (
           // Edit Profile Mode
           <form onSubmit={handleSaveProfile} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
@@ -277,7 +179,7 @@ const Profile = () => {
 
             <div style={{ marginBottom: '32px' }}>
               <h3 style={{ fontSize: '1.25rem', fontWeight: 600, marginBottom: '12px' }}>My Tech Stack</h3>
-              <div style={{ display: 'flex', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
                 {user.skills && user.skills.length > 0 ? (
                   user.skills.map((skill, index) => (
                     <span key={index} className="badge" style={{ fontSize: '0.9rem', padding: '6px 14px' }}>{skill}</span>

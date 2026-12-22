@@ -6,7 +6,10 @@ import Navbar from './components/Navbar';
 import Dashboard from './pages/Dashboard';
 import FindPartners from './pages/FindPartners';
 import Profile from './pages/Profile';
+import SignIn from './pages/SignIn';
+import CodeEditor from './pages/CodeEditor';
 
+// Route that requires authentication; redirects to "/" (Sign In landing page) if not logged in
 const ProtectedRoute = ({ children }) => {
   const { user, loading } = useAuth();
 
@@ -19,10 +22,44 @@ const ProtectedRoute = ({ children }) => {
   }
 
   if (!user) {
-    return <Navigate to="/profile" replace />;
+    return <Navigate to="/" replace />;
   }
 
   return children;
+};
+
+// Route only for guests; redirects authenticated users to "/" (Dashboard)
+const PublicOnlyRoute = ({ children }) => {
+  const { user, loading } = useAuth();
+
+  if (loading) {
+    return null;
+  }
+
+  if (user) {
+    return <Navigate to="/" replace />;
+  }
+
+  return children;
+};
+
+// Default Landing Page: Shows Sign In for new/unauthenticated visitors, Dashboard for logged-in users
+const LandingPage = () => {
+  const { user, loading } = useAuth();
+
+  if (loading) {
+    return (
+      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 'calc(100vh - 100px)', color: 'hsl(var(--muted))' }}>
+        Loading DevSync...
+      </div>
+    );
+  }
+
+  if (user) {
+    return <Dashboard />;
+  }
+
+  return <SignIn />;
 };
 
 function App() {
@@ -34,8 +71,30 @@ function App() {
             <Navbar />
             <main style={{ flex: 1 }}>
               <Routes>
+                {/* Default landing page: Sign in for new users, Dashboard for authenticated users */}
+                <Route path="/" element={<LandingPage />} />
+
+                {/* Explicit auth routes */}
                 <Route
-                  path="/"
+                  path="/signin"
+                  element={
+                    <PublicOnlyRoute>
+                      <SignIn />
+                    </PublicOnlyRoute>
+                  }
+                />
+                <Route
+                  path="/login"
+                  element={
+                    <PublicOnlyRoute>
+                      <SignIn />
+                    </PublicOnlyRoute>
+                  }
+                />
+
+                {/* Protected application routes */}
+                <Route
+                  path="/dashboard"
                   element={
                     <ProtectedRoute>
                       <Dashboard />
@@ -50,7 +109,32 @@ function App() {
                     </ProtectedRoute>
                   }
                 />
-                <Route path="/profile" element={<Profile />} />
+                <Route
+                  path="/profile"
+                  element={
+                    <ProtectedRoute>
+                      <Profile />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/editor"
+                  element={
+                    <ProtectedRoute>
+                      <CodeEditor />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/editor/:projectId"
+                  element={
+                    <ProtectedRoute>
+                      <CodeEditor />
+                    </ProtectedRoute>
+                  }
+                />
+
+                {/* Catch-all fallback */}
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </main>

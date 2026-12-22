@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { Code, Github, Linkedin, MessageSquare, Plus } from 'lucide-react';
 
 const Card = ({ type, data, onAction }) => {
@@ -79,10 +80,21 @@ const Card = ({ type, data, onAction }) => {
             <span style={{ fontSize: '0.8rem', color: 'hsl(var(--muted))' }}>Owner:</span>
             <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>{data.owner?.name || 'Unknown'}</span>
           </div>
-          <button className="glow-btn" style={{ padding: '6px 12px', fontSize: '0.8rem' }} onClick={() => onAction && onAction(data)}>
-            <Plus size={14} />
-            Join Project
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <Link
+              to={`/editor/${data._id}`}
+              className="theme-btn"
+              style={{ padding: '6px 10px', fontSize: '0.8rem', textDecoration: 'none', gap: '5px', fontWeight: 500 }}
+              title="Open Collaborative Code Editor"
+            >
+              <Code size={14} />
+              Editor
+            </Link>
+            <button className="glow-btn" style={{ padding: '6px 12px', fontSize: '0.8rem' }} onClick={() => onAction && onAction(data)}>
+              <Plus size={14} />
+              Join Project
+            </button>
+          </div>
         </div>
       </div>
     </div>

@@ -1,0 +1,96 @@
+import React from 'react';
+import { Wifi, WifiOff, CheckCircle2, Clock, Loader2 } from 'lucide-react';
+import { SUPPORTED_LANGUAGES, getLanguageMeta } from '../../utils/editorLanguages';
+
+const EditorStatusBar = ({
+  connectionMode, // 'live' | 'tabs' | 'offline'
+  saveState, // 'saved' | 'saving' | 'dirty'
+  lastSavedAt,
+  cursorPosition,
+  activeLanguage,
+  onChangeLanguage,
+  hasActiveFile,
+  collaboratorCount
+}) => {
+  const langMeta = getLanguageMeta(activeLanguage);
+
+  const formattedTime = lastSavedAt
+    ? new Date(lastSavedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+    : '';
+
+  return (
+    <footer className="ide-statusbar">
+      <div className="ide-statusbar-left">
+        <span className={`ide-status-item sync-${connectionMode}`} title="Real-time collaboration status">
+          {connectionMode === 'live' ? (
+            <>
+              <Wifi size={12} />
+              <span>Live Sync ({collaboratorCount})</span>
+            </>
+          ) : connectionMode === 'tabs' ? (
+            <>
+              <Wifi size={12} />
+              <span>Tab Sync ({collaboratorCount})</span>
+            </>
+          ) : (
+            <>
+              <WifiOff size={12} />
+              <span>Local Mode</span>
+            </>
+          )}
+        </span>
+
+        {hasActiveFile && (
+          <span className="ide-status-item">
+            {saveState === 'saving' ? (
+              <>
+                <Loader2 size={12} className="ide-spin" />
+                <span>Saving...</span>
+              </>
+            ) : saveState === 'dirty' ? (
+              <>
+                <Clock size={12} />
+                <span>Unsaved changes</span>
+              </>
+            ) : (
+              <>
+                <CheckCircle2 size={12} />
+                <span>{formattedTime ? `Saved ${formattedTime}` : 'Saved'}</span>
+              </>
+            )}
+          </span>
+        )}
+      </div>
+
+      <div className="ide-statusbar-right">
+        {hasActiveFile && (
+          <>
+            <span className="ide-status-item">
+              Ln {cursorPosition.lineNumber}, Col {cursorPosition.column}
+            </span>
+            <span className="ide-status-item">Spaces: {langMeta.tabSize}</span>
+            <span className="ide-status-item">UTF-8</span>
+            <label className="ide-language-select-wrap" title="Select Language Mode">
+              <span className="ide-lang-dot" style={{ backgroundColor: langMeta.color }} />
+              <select
+                className="ide-language-select"
+                value={activeLanguage}
+                onChange={(e) => onChangeLanguage(e.target.value)}
+                aria-label="Language mode"
+              >
+                {SUPPORTED_LANGUAGES.map((lang) => (
+                  <option key={lang.id} value={lang.id}>
+                    {lang.label}
+                  </option>
+                ))}
+                <option value="plaintext">Plain Text</option>
+              </select>
+            </label>
+          </>
+        )}
+      </div>
+    </footer>
+  );
+};
+
+export default EditorStatusBar;
