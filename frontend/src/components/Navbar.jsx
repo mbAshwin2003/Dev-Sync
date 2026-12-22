@@ -57,6 +57,31 @@ const Navbar = () => {
                 </Link>
               </li>
               <li>
+                <Link to="/notifications" className={`nav-link ${isActive('/notifications') ? 'active' : ''}`} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                  <Bell size={16} />
+                  Notifications
+                  {unreadCount > 0 && (
+                    <span
+                      style={{
+                        minWidth: '18px',
+                        height: '18px',
+                        padding: '0 5px',
+                        borderRadius: '999px',
+                        background: 'linear-gradient(135deg, hsl(var(--primary)), hsl(var(--secondary)))',
+                        color: '#fff',
+                        fontSize: '0.68rem',
+                        fontWeight: 700,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center'
+                      }}
+                    >
+                      {unreadCount > 9 ? '9+' : unreadCount}
+                    </span>
+                  )}
+                </Link>
+              </li>
+              <li>
                 <Link to="/profile" className={`nav-link ${isActive('/profile') ? 'active' : ''}`}>
                   <UserIcon size={16} style={{ marginRight: '6px', verticalAlign: 'middle' }} />
                   Profile
@@ -244,6 +269,23 @@ const Navbar = () => {
                         ))
                       )}
                     </div>
+
+                    <Link
+                      to="/notifications"
+                      onClick={() => setNotifOpen(false)}
+                      style={{
+                        display: 'block',
+                        textAlign: 'center',
+                        padding: '10px 14px',
+                        borderTop: '1px solid hsl(var(--card-border))',
+                        fontSize: '0.8rem',
+                        fontWeight: 600,
+                        color: 'hsl(var(--primary))',
+                        textDecoration: 'none'
+                      }}
+                    >
+                      Open Notification Center →
+                    </Link>
                   </div>
                 )}
               </div>

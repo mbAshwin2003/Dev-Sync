@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import Editor from '@monaco-editor/react';
 import { io } from 'socket.io-client';
-import { Code2, FilePlus, FolderOpen, Sparkles } from 'lucide-react';
+import { Code2, FilePlus, FolderOpen, Sparkles, Lock, Clock, ArrowLeft, Bell } from 'lucide-react';
 import { useAuth, API_URL } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
+import { useNotifications } from '../context/NotificationContext';
 import { initMonaco, monaco as monacoInstance } from '../components/editor/monacoSetup';
 import FileExplorer from '../components/editor/FileExplorer';
 import EditorTabs from '../components/editor/EditorTabs';
@@ -46,6 +47,10 @@ const CodeEditor = () => {
   const projectId = routeProjectId || 'sandbox';
   const { user, token } = useAuth();
   const { theme, toggleTheme } = useTheme();
+  const { sendJoinRequest, hasRequestedProject, isAcceptedProject } = useNotifications();
+
+  const [accessStatus, setAccessStatus] = useState(projectId === 'sandbox' ? 'granted' : 'checking');
+  const [blockedProject, setBlockedProject] = useState(null);
 
   const clientIdRef = useRef(`client-${Math.random().toString(36).slice(2, 10)}`);
   const selfUser = useMemo(
@@ -127,38 +132,114 @@ const CodeEditor = () => {
     return dirty;
   }, [contents, savedContents]);
 
-  // Fetch project title if editing a real project
+  // Verify project access (owner or approved member) before loading editor
   useEffect(() => {
     if (!projectId || projectId === 'sandbox') {
       setProjectTitle('DevSync Studio Sandbox');
+      setAccessStatus('granted');
+      setBlockedProject(null);
       return;
     }
-    if (projectId.startsWith('mock-proj-')) {
-      const mockNames = {
-        'mock-proj-1': 'AI Code Companion',
-        'mock-proj-2': 'Decentralized Freelance Platform',
-        'mock-proj-3': 'Greenhouse Automation Client'
-      };
-      setProjectTitle(mockNames[projectId] || 'Project Workspace');
-      return;
-    }
+
     let cancelled = false;
-    fetch(`${API_URL}/projects/${encodeURIComponent(projectId)}`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (!cancelled && data?.title) {
-          setProjectTitle(data.title);
+    setAccessStatus('checking');
+
+    const STARTER_MOCK_PROJECTS = [
+      {
+        _id: 'mock-proj-1',
+        title: 'AI Code Companion',
+        owner: { _id: 'mock-dev-2', name: 'Sarah Connor', email: 'sarah@cyberdyne.io' },
+        members: []
+      },
+      {
+        _id: 'mock-proj-2',
+        title: 'Decentralized Freelance Platform',
+        owner: { _id: 'mock-dev-3', name: 'Vitalik Nakamoto', email: 'vitalik@ethereum.org' },
+        members: []
+      },
+      {
+        _id: 'mock-proj-3',
+        title: 'Greenhouse Automation Client',
+        owner: { _id: 'mock-dev-4', name: 'Marcus Miller', email: 'marcus@miller-iot.com' },
+        members: []
+      }
+    ];
+
+    const checkAccessForProject = (proj) => {
+      if (!proj) return true; // unknown custom workspace id falls back to allowed
+      if (isAcceptedProject(projectId)) return true;
+
+      const myId = String(user?._id || user?.id || '');
+      const myEmail = String(user?.email || '').toLowerCase();
+      const ownerId = String(proj.owner?._id || proj.owner?.id || proj.owner || '');
+      const ownerEmail = String(proj.owner?.email || '').toLowerCase();
+
+      if ((myId && ownerId && myId === ownerId) || (myEmail && ownerEmail && myEmail === ownerEmail)) {
+        return true;
+      }
+
+      const members = Array.isArray(proj.members) ? proj.members : [];
+      return members.some((m) => {
+        const mId = String(m?._id || m?.id || m || '');
+        const mEmail = String(m?.email || '').toLowerCase();
+        return (myId && mId && myId === mId) || (myEmail && mEmail && myEmail === mEmail);
+      });
+    };
+
+    const resolveProject = async () => {
+      let projectData = null;
+
+      try {
+        const localRaw = localStorage.getItem('devsync_local_projects');
+        const localList = localRaw ? JSON.parse(localRaw) : [];
+        projectData = localList.find((p) => String(p._id) === String(projectId)) || null;
+      } catch {
+        // ignore storage errors
+      }
+
+      if (!projectData) {
+        try {
+          const res = await fetch(`${API_URL}/projects/${encodeURIComponent(projectId)}`);
+          if (res.ok) {
+            projectData = await res.json();
+          }
+        } catch {
+          // ignore network errors
         }
-      })
-      .catch(() => {});
+      }
+
+      if (!projectData) {
+        projectData = STARTER_MOCK_PROJECTS.find((p) => String(p._id) === String(projectId)) || null;
+      }
+
+      if (cancelled) return;
+
+      if (projectData?.title) {
+        setProjectTitle(projectData.title);
+      } else {
+        setProjectTitle('Project Workspace');
+      }
+
+      if (checkAccessForProject(projectData)) {
+        setBlockedProject(null);
+        setAccessStatus('granted');
+      } else {
+        setBlockedProject(projectData);
+        setAccessStatus('denied');
+        setLoading(false);
+      }
+    };
+
+    resolveProject();
     return () => {
       cancelled = true;
     };
-  }, [projectId]);
+  }, [projectId, user, isAcceptedProject]);
 
   // Load workspace files
   const loadWorkspace = useCallback(
     async ({ silent = false } = {}) => {
+      if (accessStatus !== 'granted') return;
       if (silent) setIsRefreshing(true);
       else setLoading(true);
       try {
@@ -186,12 +267,14 @@ const CodeEditor = () => {
         setIsRefreshing(false);
       }
     },
-    [projectId, token, selfUser]
+    [projectId, token, selfUser, accessStatus]
   );
 
   useEffect(() => {
-    loadWorkspace();
-  }, [loadWorkspace]);
+    if (accessStatus === 'granted') {
+      loadWorkspace();
+    }
+  }, [loadWorkspace, accessStatus]);
 
   // Persist editor preferences
   useEffect(() => {
@@ -392,6 +475,7 @@ const CodeEditor = () => {
 
   // Setup Socket.io + BroadcastChannel real-time sync
   useEffect(() => {
+    if (accessStatus !== 'granted') return undefined;
     const socketUrl = getSocketServerUrl();
     const socket = io(socketUrl, {
       transports: ['websocket', 'polling'],
@@ -525,7 +609,7 @@ const CodeEditor = () => {
       autoSaveTimers.forEach((timer) => clearTimeout(timer));
       autoSaveTimers.clear();
     };
-  }, [projectId, selfUser, applyRemoteFileChange, applyRemoteTreeUpdate, showToast]);
+  }, [projectId, selfUser, accessStatus, applyRemoteFileChange, applyRemoteTreeUpdate, showToast]);
 
   // Notify collaborators when active file changes
   useEffect(() => {
@@ -888,6 +972,60 @@ const CodeEditor = () => {
         : 'saved';
 
   const starterQuickOpen = useMemo(() => nodes.filter((n) => n.type === 'file').slice(0, 6), [nodes]);
+
+  if (accessStatus === 'checking') {
+    return (
+      <div className="ide-shell">
+        <div className="ide-empty-state">
+          <div className="ide-loader" />
+          <p>Verifying project access...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (accessStatus === 'denied') {
+    const alreadyRequested = hasRequestedProject(projectId);
+    return (
+      <div className="ide-shell">
+        <div className="ide-empty-state">
+          <div className="ide-empty-icon">
+            <Lock size={34} />
+          </div>
+          <h2>Approval Required</h2>
+          <p>
+            You cannot enter <strong>{blockedProject?.title || projectTitle}</strong> until{' '}
+            <strong>{blockedProject?.owner?.name || 'the project creator'}</strong> approves your join request.
+          </p>
+          <div className="ide-empty-actions" style={{ flexWrap: 'wrap', justifyContent: 'center' }}>
+            {alreadyRequested ? (
+              <button type="button" className="ide-toolbar-btn" disabled style={{ height: '38px', padding: '0 16px' }}>
+                <Clock size={15} />
+                Request Pending Approval
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="glow-btn"
+                onClick={() => blockedProject && sendJoinRequest(blockedProject)}
+              >
+                <Bell size={15} />
+                Request to Join Project
+              </button>
+            )}
+            <Link to="/notifications" className="ide-toolbar-btn" style={{ height: '38px', padding: '0 16px', textDecoration: 'none' }}>
+              <Bell size={15} />
+              Notification Center
+            </Link>
+            <Link to="/dashboard" className="ide-toolbar-btn" style={{ height: '38px', padding: '0 16px', textDecoration: 'none' }}>
+              <ArrowLeft size={15} />
+              Back to Projects
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="ide-shell">

@@ -34,6 +34,7 @@ const fetchWithTimeout = (url, options = {}, timeoutMs = 4500) => {
 export const NotificationProvider = ({ children }) => {
   const { user, token } = useAuth();
   const [notifications, setNotifications] = useState([]);
+  const [sentRequests, setSentRequests] = useState([]);
   const [requestedIds, setRequestedIds] = useState(() => new Set(readJsonStorage(LOCAL_REQUESTS_KEY, [])));
   const socketRef = useRef(null);
   const channelRef = useRef(null);
@@ -51,11 +52,23 @@ export const NotificationProvider = ({ children }) => {
     return headers;
   }, [token, userId, userEmail]);
 
-  const filterForCurrentUser = useCallback(
+  const filterIncomingForUser = useCallback(
     (list) => {
       if (!userId && !userEmail) return [];
       return list.filter(
         (n) => (userId && String(n.recipientId) === String(userId)) || (userEmail && n.recipientEmail === userEmail)
+      );
+    },
+    [userId, userEmail]
+  );
+
+  const filterSentForUser = useCallback(
+    (list) => {
+      if (!userId && !userEmail) return [];
+      return list.filter(
+        (n) =>
+          n.type === 'join_request' &&
+          ((userId && String(n.senderId) === String(userId)) || (userEmail && n.senderEmail === userEmail))
       );
     },
     [userId, userEmail]
@@ -74,25 +87,31 @@ export const NotificationProvider = ({ children }) => {
   const refreshNotifications = useCallback(async () => {
     if (!user) {
       setNotifications([]);
+      setSentRequests([]);
       return;
     }
     const localAll = readJsonStorage(LOCAL_NOTIFS_KEY, []);
-    const localMine = filterForCurrentUser(localAll);
+    const localIncoming = filterIncomingForUser(localAll);
+    const localSent = filterSentForUser(localAll);
 
     try {
       const res = await fetchWithTimeout(`${API_URL}/notifications`, {
         headers: getHeaders()
       });
       if (res.ok) {
-        const serverList = await res.json();
-        setNotifications(mergeNotifications(serverList, localMine));
+        const data = await res.json();
+        const serverIncoming = Array.isArray(data) ? data : (data.incoming || []);
+        const serverSent = Array.isArray(data) ? [] : (data.sent || []);
+        setNotifications(mergeNotifications(serverIncoming, localIncoming));
+        setSentRequests(mergeNotifications(serverSent, localSent));
         return;
       }
     } catch {
       // fall back to local notifications
     }
-    setNotifications(localMine);
-  }, [user, getHeaders, filterForCurrentUser, mergeNotifications]);
+    setNotifications(localIncoming);
+    setSentRequests(localSent);
+  }, [user, getHeaders, filterIncomingForUser, filterSentForUser, mergeNotifications]);
 
   useEffect(() => {
     refreshNotifications();
@@ -116,6 +135,12 @@ export const NotificationProvider = ({ children }) => {
     socket.on('notification:new', (notif) => {
       if (!notif) return;
       setNotifications((prev) => mergeNotifications([notif], prev));
+      if (notif.type === 'request_accepted' || notif.type === 'request_declined') {
+        const status = notif.type === 'request_accepted' ? 'accepted' : 'declined';
+        setSentRequests((prev) =>
+          prev.map((req) => (String(req.projectId) === String(notif.projectId) ? { ...req, status } : req))
+        );
+      }
     });
 
     let channel = null;
@@ -131,6 +156,12 @@ export const NotificationProvider = ({ children }) => {
           (userEmail && n.recipientEmail === userEmail)
         ) {
           setNotifications((prev) => mergeNotifications([n], prev));
+          if (n.type === 'request_accepted' || n.type === 'request_declined') {
+            const status = n.type === 'request_accepted' ? 'accepted' : 'declined';
+            setSentRequests((prev) =>
+              prev.map((req) => (String(req.projectId) === String(n.projectId) ? { ...req, status } : req))
+            );
+          }
         }
       };
     }
@@ -178,6 +209,7 @@ export const NotificationProvider = ({ children }) => {
         if (res.ok) {
           const data = await res.json();
           if (data.notification) {
+            setSentRequests((prev) => mergeNotifications([data.notification], prev));
             channelRef.current?.postMessage({ type: 'notification:new', notification: data.notification });
           }
           return { success: true, duplicate: Boolean(data.duplicate) };
@@ -196,10 +228,11 @@ export const NotificationProvider = ({ children }) => {
       };
       const all = readJsonStorage(LOCAL_NOTIFS_KEY, []);
       writeJsonStorage(LOCAL_NOTIFS_KEY, [localNotif, ...all]);
+      setSentRequests((prev) => mergeNotifications([localNotif], prev));
       channelRef.current?.postMessage({ type: 'notification:new', notification: localNotif });
       return { success: true, local: true };
     },
-    [user, userId, userEmail, getHeaders]
+    [user, userId, userEmail, getHeaders, mergeNotifications]
   );
 
   const respondToRequest = useCallback(
@@ -211,7 +244,6 @@ export const NotificationProvider = ({ children }) => {
         prev.map((n) => (String(n._id) === String(notificationId) ? { ...n, status: nextStatus, read: true } : n))
       );
 
-      // Update localStorage copy if present
       const allLocal = readJsonStorage(LOCAL_NOTIFS_KEY, []);
       const updatedLocal = allLocal.map((n) =>
         String(n._id) === String(notificationId) ? { ...n, status: nextStatus, read: true } : n
@@ -287,12 +319,19 @@ export const NotificationProvider = ({ children }) => {
         set.add(String(n.projectId));
       }
     });
+    sentRequests.forEach((r) => {
+      if (r.status === 'accepted' && r.projectId) {
+        set.add(String(r.projectId));
+      }
+    });
     return set;
-  }, [notifications]);
+  }, [notifications, sentRequests]);
 
   const hasRequestedProject = useCallback(
-    (projectId) => requestedIds.has(String(projectId)),
-    [requestedIds]
+    (projectId) =>
+      requestedIds.has(String(projectId)) ||
+      sentRequests.some((r) => String(r.projectId) === String(projectId) && r.status === 'pending'),
+    [requestedIds, sentRequests]
   );
 
   const isAcceptedProject = useCallback(
@@ -304,6 +343,7 @@ export const NotificationProvider = ({ children }) => {
     <NotificationContext.Provider
       value={{
         notifications,
+        sentRequests,
         unreadCount,
         sendJoinRequest,
         respondToRequest,

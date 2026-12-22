@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import Notification from '../models/Notification.js';
 import Project from '../models/Project.js';
+import { addMemberToMemoryProject } from './projectController.js';
 
 // In-memory fallback store when MongoDB is not connected
 const memoryNotifications = [];
@@ -42,25 +43,47 @@ export const getNotifications = async (req, res) => {
   try {
     const { userId, email } = getIdentityFromRequest(req);
     if (!userId && !email) {
-      return res.status(200).json([]);
+      return res.status(200).json({ incoming: [], sent: [] });
     }
 
     if (isDbConnected()) {
-      const orConditions = [];
-      if (userId) orConditions.push({ recipientId: userId });
-      if (email) orConditions.push({ recipientEmail: email });
+      const incomingOr = [];
+      const sentOr = [];
+      if (userId) {
+        incomingOr.push({ recipientId: userId });
+        sentOr.push({ senderId: userId });
+      }
+      if (email) {
+        incomingOr.push({ recipientEmail: email });
+        sentOr.push({ senderEmail: email });
+      }
 
-      const list = await Notification.find({ $or: orConditions })
-        .sort({ createdAt: -1 })
-        .limit(50);
-      return res.status(200).json(list.map(serializeNotification));
+      const [incoming, sent] = await Promise.all([
+        Notification.find({ $or: incomingOr }).sort({ createdAt: -1 }).limit(50),
+        Notification.find({ $or: sentOr, type: 'join_request' }).sort({ createdAt: -1 }).limit(50)
+      ]);
+      return res.status(200).json({
+        incoming: incoming.map(serializeNotification),
+        sent: sent.map(serializeNotification)
+      });
     }
 
-    const filtered = memoryNotifications
+    const incoming = memoryNotifications
       .filter((n) => (userId && n.recipientId === userId) || (email && n.recipientEmail === email))
       .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
-    return res.status(200).json(filtered.map(serializeNotification));
+    const sent = memoryNotifications
+      .filter(
+        (n) =>
+          n.type === 'join_request' &&
+          ((userId && n.senderId === userId) || (email && n.senderEmail === email))
+      )
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+    return res.status(200).json({
+      incoming: incoming.map(serializeNotification),
+      sent: sent.map(serializeNotification)
+    });
   } catch (error) {
     return res.status(500).json({ message: error.message });
   }
@@ -216,6 +239,14 @@ export const respondToNotification = async (req, res) => {
     };
 
     const target = memoryNotifications[idx];
+    if (action === 'accept') {
+      addMemberToMemoryProject(target.projectId, {
+        id: target.senderId,
+        name: target.senderName,
+        email: target.senderEmail,
+        avatar: target.senderAvatar
+      });
+    }
     const replyMem = {
       _id: `notif-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       recipientId: target.senderId,

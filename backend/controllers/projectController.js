@@ -34,6 +34,31 @@ const STARTER_MEMORY_PROJECTS = [
 const memoryProjects = [...STARTER_MEMORY_PROJECTS];
 const isDbConnected = () => mongoose.connection.readyState === 1;
 
+export const findMemoryProjectById = (projectId) => {
+  return memoryProjects.find((p) => String(p._id) === String(projectId)) || null;
+};
+
+export const addMemberToMemoryProject = (projectId, member) => {
+  const proj = findMemoryProjectById(projectId);
+  if (!proj || !member) return;
+  if (!Array.isArray(proj.members)) proj.members = [];
+  const memberId = String(member.id || member._id || '');
+  const memberEmail = String(member.email || '').toLowerCase();
+  const exists = proj.members.some((m) => {
+    const mId = String(m?._id || m?.id || m || '');
+    const mEmail = String(m?.email || '').toLowerCase();
+    return (memberId && mId === memberId) || (memberEmail && mEmail === memberEmail);
+  });
+  if (!exists) {
+    proj.members.push({
+      _id: memberId,
+      name: member.name || 'Member',
+      email: member.email || '',
+      avatar: member.avatar || ''
+    });
+  }
+};
+
 export const createProject = async (req, res) => {
   const { title, description, skillsRequired } = req.body;
   const parsedSkills = Array.isArray(skillsRequired)

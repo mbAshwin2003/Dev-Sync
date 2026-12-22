@@ -15,6 +15,12 @@ const getAuthHeaders = (token, user) => {
   if (user?.name) {
     headers['X-Editor-Name'] = user.name;
   }
+  if (user?.id || user?._id) {
+    headers['x-user-id'] = String(user._id || user.id);
+  }
+  if (user?.email) {
+    headers['x-user-email'] = user.email;
+  }
   return headers;
 };
 
