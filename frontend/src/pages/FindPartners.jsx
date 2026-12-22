@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import Card from '../components/Card';
 import SearchBar from '../components/SearchBar';
+import ChatWindow from '../components/ChatWindow';
+import { useChat } from '../context/ChatContext';
 import { API_URL } from '../context/AuthContext';
 
 const MOCK_DEVELOPERS = [
@@ -41,6 +43,16 @@ const FindPartners = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [skillsFilter, setSkillsFilter] = useState('');
   const [loading, setLoading] = useState(false);
+  const [openChats, setOpenChats] = useState({});
+
+  const { userId, userEmail, openChat } = useChat();
+
+  const meKey = String(userId || userEmail || '');
+
+  const chatKeyFor = (developer) => {
+    const otherId = String(developer.id || developer._id || developer.email || '');
+    return [meKey, otherId].sort().join('::');
+  };
 
   const fetchDevelopers = async () => {
     setLoading(true);
@@ -64,15 +76,15 @@ const FindPartners = () => {
       console.warn('Could not fetch developers from API, using mock state.');
       let filtered = [...MOCK_DEVELOPERS];
       if (searchQuery) {
-        filtered = filtered.filter(dev => 
-          dev.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
+        filtered = filtered.filter(dev =>
+          dev.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
           dev.bio.toLowerCase().includes(searchQuery.toLowerCase())
         );
       }
       if (skillsFilter) {
-        const filterArray = skillsFilter.split(',').map(s => s.trim().toLowerCase());
-        filtered = filtered.filter(dev => 
-          dev.skills.some(s => filterArray.includes(s.toLowerCase()))
+        const filterArray = skillsFilter.split(',').map((s) => s.trim().toLowerCase());
+        filtered = filtered.filter((dev) =>
+          dev.skills.some((s) => filterArray.includes(s.toLowerCase()))
         );
       }
       setDevelopers(filtered);
@@ -86,7 +98,16 @@ const FindPartners = () => {
   }, [searchQuery, skillsFilter]);
 
   const handleConnect = (developer) => {
-    alert(`Connecting with ${developer.name}! Invitation sent to their registered email: ${developer.email}`);
+    const key = openChat(developer);
+    setOpenChats((prev) => ({ ...prev, [key]: true }));
+  };
+
+  const closeChat = (key) => {
+    setOpenChats((prev) => {
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
   };
 
   return (
@@ -109,7 +130,7 @@ const FindPartners = () => {
       />
 
       <h2 style={{ fontSize: '1.75rem', fontWeight: 700, marginBottom: '16px' }}>Available Collaborators</h2>
-      
+
       {loading ? (
         <div style={{ textAlign: 'center', padding: '40px', color: 'hsl(var(--muted))' }}>Loading profiles...</div>
       ) : developers.length === 0 ? (
@@ -119,10 +140,30 @@ const FindPartners = () => {
       ) : (
         <div className="grid">
           {developers.map((dev) => (
-            <Card key={dev.id || dev._id} type="developer" data={dev} onAction={handleConnect} />
+            <Card
+              key={dev.id || dev._id}
+              type="developer"
+              data={dev}
+              onAction={handleConnect}
+            />
           ))}
         </div>
       )}
+
+      {/* Floating chat popups (one per open conversation). Stays as a small popup
+          unless the user clicks the maximize button. */}
+      {Object.keys(openChats).map((key) => {
+        const developer = developers.find((d) => chatKeyFor(d) === key);
+        if (!developer) return null;
+        return (
+          <ChatWindow
+            key={key}
+            developer={developer}
+            open={Boolean(openChats[key])}
+            onClose={() => closeChat(key)}
+          />
+        );
+      })}
     </div>
   );
 };

@@ -156,6 +156,31 @@ export const initEditorSocket = (io) => {
       leaveCurrentRoom();
     });
 
+    // Private direct-message chat between developers (FindPartners "Connect")
+    socket.on('chat:send', ({ toUserId, toEmail, from, message, messageId, timestamp }) => {
+      const payload = {
+        messageId: messageId || `msg-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        from: {
+          id: String(from && from.id || from && from._id || socket.id),
+          name: from && (from.name || from.email || 'Developer'),
+          email: from && from.email || '',
+          avatar: from && from.avatar || ''
+        },
+        to: {
+          id: String(toUserId || ''),
+          email: toEmail || ''
+        },
+        text: String(message || ''),
+        timestamp: timestamp || new Date().toISOString(),
+        type: 'direct'
+      };
+
+      if (toUserId) io.to(`user:${String(toUserId)}`).emit('chat:message', payload);
+      if (toEmail) io.to(`user:${String(toEmail)}`).emit('chat:message', payload);
+      // echo back to sender so their own window reflects the sent message immediately
+      socket.emit('chat:message', { ...payload, fromMe: true });
+    });
+
     socket.on('disconnect', () => {
       leaveCurrentRoom();
     });

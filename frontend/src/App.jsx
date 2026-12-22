@@ -3,6 +3,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { NotificationProvider } from './context/NotificationContext';
+import { ChatProvider } from './context/ChatContext';
 import Navbar from './components/Navbar';
 import Dashboard from './pages/Dashboard';
 import FindPartners from './pages/FindPartners';
@@ -69,7 +70,8 @@ function App() {
     <ThemeProvider>
       <AuthProvider>
         <NotificationProvider>
-          <Router>
+          <ChatProvider>
+            <Router>
           <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
             <Navbar />
             <main style={{ flex: 1 }}>
@@ -151,6 +153,7 @@ function App() {
             </main>
           </div>
         </Router>
+          </ChatProvider>
         </NotificationProvider>
       </AuthProvider>
     </ThemeProvider>
