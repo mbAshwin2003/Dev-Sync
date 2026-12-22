@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FolderOpen, Github, Linkedin, MessageSquare, Plus, Check } from 'lucide-react';
+import { FolderOpen, Github, Linkedin, MessageSquare, Plus, Check, Users } from 'lucide-react';
 
 const Card = ({ type, data, onAction, isOwner = false, isMember = false, hasRequested = false }) => {
   if (type === 'developer') {
@@ -75,6 +75,10 @@ const Card = ({ type, data, onAction, isOwner = false, isMember = false, hasRequ
           ))}
         </div>
 
+        <div style={{ marginBottom: '16px' }}>
+          <MembersDropdown members={data.members || []} ownerId={String(data.owner?._id || data.owner?.id || data.owner || '')} />
+        </div>
+
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid hsl(var(--card-border))', paddingTop: '12px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span style={{ fontSize: '0.8rem', color: 'hsl(var(--muted))' }}>Owner:</span>
@@ -109,6 +113,116 @@ const Card = ({ type, data, onAction, isOwner = false, isMember = false, hasRequ
           </div>
         </div>
       </div>
+    </div>
+  );
+};
+
+const MembersDropdown = ({ members = [], ownerId = '' }) => {
+  const [open, setOpen] = useState(false);
+  const total = members.length;
+
+  return (
+    <div style={{ position: 'relative', display: 'inline-block', width: '100%' }}>
+      <button
+        type="button"
+        className="theme-btn"
+        onClick={() => setOpen((prev) => !prev)}
+        style={{
+          width: '100%',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '8px',
+          padding: '8px 12px',
+          fontSize: '0.85rem',
+          fontWeight: 600
+        }}
+      >
+        <Users size={14} />
+        <span>
+          {total} member{total !== 1 ? 's' : ''}
+        </span>
+        <span style={{ fontSize: '0.75rem', opacity: 0.8 }}>{open ? '▲' : '▼'}</span>
+      </button>
+
+      {open && (
+        <div
+          style={{
+            position: 'absolute',
+            top: '100%',
+            left: 0,
+            right: 0,
+            marginTop: '6px',
+            background: 'hsl(var(--card))',
+            border: '1px solid hsl(var(--card-border))',
+            borderRadius: '10px',
+            boxShadow: '0 8px 24px rgba(0,0,0,0.35)',
+            zIndex: 20,
+            maxHeight: '260px',
+            overflowY: 'auto',
+            padding: '6px'
+          }}
+        >
+          {total === 0 ? (
+            <div style={{ padding: '10px 12px', fontSize: '0.8rem', color: 'hsl(var(--muted))', textAlign: 'center' }}>
+              No members yet
+            </div>
+          ) : (
+            members.map((member, idx) => {
+              const mId = String(member?._id || member?.id || member || '');
+              const isOwner = mId && mId === ownerId;
+              return (
+                <div
+                  key={String(member?._id || member?.id || member || idx)}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '10px',
+                    padding: '8px 10px',
+                    fontSize: '0.85rem',
+                    borderRadius: '8px',
+                    cursor: 'default',
+                    background: isOwner ? 'hsl(var(--primary) / 0.08)' : 'transparent',
+                    border: isOwner ? '1px solid hsl(var(--primary) / 0.25)' : 'none'
+                  }}
+                >
+                  <img
+                    src={member?.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=80&h=80&q=80'}
+                    alt={member?.name || 'Member'}
+                    style={{ width: '28px', height: '28px', borderRadius: '50%', objectFit: 'cover', border: '1px solid hsl(var(--card-border))' }}
+                  />
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem', fontWeight: 600 }}>
+                      {member?.name || 'Member'}
+                      {isOwner && (
+                        <span
+                          style={{
+                            fontSize: '0.68rem',
+                            padding: '1px 6px',
+                            borderRadius: '4px',
+                            background: 'hsl(var(--primary))',
+                            color: '#fff',
+                            fontWeight: 700,
+                            textTransform: 'uppercase',
+                            letterSpacing: '0.04em'
+                          }}
+                        >
+                          Owner
+                        </span>
+                      )}
+                    </div>
+                    {member?.email && (
+                      <div style={{ fontSize: '0.72rem', color: 'hsl(var(--muted))', overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>
+                        {member.email}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+      )}
     </div>
   );
 };
