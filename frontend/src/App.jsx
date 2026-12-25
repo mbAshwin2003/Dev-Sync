@@ -11,6 +11,7 @@ import Profile from './pages/Profile';
 import SignIn from './pages/SignIn';
 import CodeEditor from './pages/CodeEditor';
 import Notifications from './pages/Notifications';
+import Chats from './pages/Chats';
 
 // Route that requires authentication; redirects to "/" (Sign In landing page) if not logged in
 const ProtectedRoute = ({ children }) => {
@@ -143,6 +144,14 @@ function App() {
                   element={
                     <ProtectedRoute>
                       <Notifications />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/chats"
+                  element={
+                    <ProtectedRoute>
+                      <Chats />
                     </ProtectedRoute>
                   }
                 />

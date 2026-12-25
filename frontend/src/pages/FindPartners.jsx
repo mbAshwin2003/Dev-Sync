@@ -45,14 +45,9 @@ const FindPartners = () => {
   const [loading, setLoading] = useState(false);
   const [openChats, setOpenChats] = useState({});
 
-  const { userId, userEmail, openChat } = useChat();
+  const { getChatKeyFor, openChat } = useChat();
 
-  const meKey = String(userId || userEmail || '');
-
-  const chatKeyFor = (developer) => {
-    const otherId = String(developer.id || developer._id || developer.email || '');
-    return [meKey, otherId].sort().join('::');
-  };
+  const chatKeyFor = (developer) => getChatKeyFor(developer);
 
   const fetchDevelopers = async () => {
     setLoading(true);
@@ -150,14 +145,14 @@ const FindPartners = () => {
         </div>
       )}
 
-      {/* Floating chat popups (one per open conversation). Stays as a small popup
-          unless the user clicks the maximize button. */}
-      {Object.keys(openChats).map((key) => {
+      {/* Floating chat popups (one per open conversation). */}
+      {Object.keys(openChats).map((key, index) => {
         const developer = developers.find((d) => chatKeyFor(d) === key);
         if (!developer) return null;
         return (
           <ChatWindow
             key={key}
+            index={index}
             developer={developer}
             open={Boolean(openChats[key])}
             onClose={() => closeChat(key)}

@@ -3,12 +3,14 @@ import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useNotifications } from '../context/NotificationContext';
-import { Sun, Moon, LogOut, Users, Briefcase, User as UserIcon, Code2, Bell, Check, X } from 'lucide-react';
+import { useChat } from '../context/ChatContext';
+import { Sun, Moon, LogOut, Users, Briefcase, User as UserIcon, Code2, Bell, Check, X, MessageSquare } from 'lucide-react';
 
 const Navbar = () => {
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const { notifications, unreadCount, respondToRequest, markAllRead } = useNotifications();
+  const { totalUnreadCount } = useChat();
   const [notifOpen, setNotifOpen] = useState(false);
   const notifRef = useRef(null);
   const location = useLocation();
@@ -48,6 +50,31 @@ const Navbar = () => {
                 <Link to="/partners" className={`nav-link ${isActive('/partners') ? 'active' : ''}`}>
                   <Users size={16} style={{ marginRight: '6px', verticalAlign: 'middle' }} />
                   Find Partners
+                </Link>
+              </li>
+              <li>
+                <Link to="/chats" className={`nav-link ${isActive('/chats') ? 'active' : ''}`} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                  <MessageSquare size={16} />
+                  Chats
+                  {totalUnreadCount > 0 && (
+                    <span
+                      style={{
+                        minWidth: '18px',
+                        height: '18px',
+                        padding: '0 5px',
+                        borderRadius: '999px',
+                        background: 'linear-gradient(135deg, hsl(var(--primary)), hsl(var(--secondary)))',
+                        color: '#fff',
+                        fontSize: '0.68rem',
+                        fontWeight: 700,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center'
+                      }}
+                    >
+                      {totalUnreadCount > 9 ? '9+' : totalUnreadCount}
+                    </span>
+                  )}
                 </Link>
               </li>
               <li>

@@ -14,6 +14,7 @@ import developerRoutes from './routes/developerRoutes.js';
 import projectRoutes from './routes/projectRoutes.js';
 import workspaceRoutes from './routes/workspaceRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
+import chatRoutes from './routes/chatRoutes.js';
 import { initEditorSocket } from './socket/editorSocket.js';
 
 dotenv.config();
@@ -52,6 +53,7 @@ app.use('/api/developers', developerRoutes);
 app.use('/api/projects', projectRoutes);
 app.use('/api/workspaces', workspaceRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/chats', chatRoutes);
 
 // Frontend static assets & SPA routing fallback (when built)
 const frontendDistPath = path.resolve(__dirname, '../frontend/dist');
