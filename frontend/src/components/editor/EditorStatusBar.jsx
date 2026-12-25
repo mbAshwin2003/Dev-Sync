@@ -3,7 +3,7 @@ import { Wifi, WifiOff, CheckCircle2, Clock, Loader2 } from 'lucide-react';
 import { SUPPORTED_LANGUAGES, getLanguageMeta } from '../../utils/editorLanguages';
 
 const EditorStatusBar = ({
-  connectionMode, // 'live' | 'tabs' | 'offline'
+  connectionMode, // 'live' | 'syncing' | 'reconnecting' | 'tabs' | 'offline'
   saveState, // 'saved' | 'saving' | 'dirty'
   lastSavedAt,
   cursorPosition,
@@ -21,21 +21,31 @@ const EditorStatusBar = ({
   return (
     <footer className="ide-statusbar">
       <div className="ide-statusbar-left">
-        <span className={`ide-status-item sync-${connectionMode}`} title="Real-time collaboration status">
+        <span className={`ide-status-item sync-${connectionMode}`} title="Yjs CRDT real-time synchronization status">
           {connectionMode === 'live' ? (
             <>
               <Wifi size={12} />
-              <span>Live Sync ({collaboratorCount})</span>
+              <span>Yjs Synced ({collaboratorCount} online)</span>
+            </>
+          ) : connectionMode === 'syncing' ? (
+            <>
+              <Loader2 size={12} className="ide-spin" />
+              <span>Syncing CRDT...</span>
+            </>
+          ) : connectionMode === 'reconnecting' ? (
+            <>
+              <Loader2 size={12} className="ide-spin" />
+              <span>Reconnecting...</span>
             </>
           ) : connectionMode === 'tabs' ? (
             <>
               <Wifi size={12} />
-              <span>Tab Sync ({collaboratorCount})</span>
+              <span>Tab Sync ({collaboratorCount} online)</span>
             </>
           ) : (
             <>
               <WifiOff size={12} />
-              <span>Local Mode</span>
+              <span>Local CRDT Mode</span>
             </>
           )}
         </span>

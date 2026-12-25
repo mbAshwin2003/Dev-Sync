@@ -1,14 +1,42 @@
 import { cacheFileContentInMemory } from '../services/workspaceStore.js';
 import { saveChatMessage } from '../services/chatStore.js';
+import {
+  getStateVector,
+  getDiffUpdate,
+  applyClientUpdate,
+  seedFileTextIfEmpty,
+  syncFileTextSnapshotToMemory
+} from '../services/yjsStore.js';
 
 const getRoomName = (projectId) => `workspace:${projectId || 'sandbox'}`;
 
 // Map<roomName, Map<socketId, collaborator>>
 const roomPresence = new Map();
+// Map<roomName, Map<userId, { ...collaborator, status: 'offline', lastSeen: number }>>
+const roomOfflineHistory = new Map();
 
 const getCollaborators = (roomName) => {
   const room = roomPresence.get(roomName);
-  return room ? Array.from(room.values()) : [];
+  const onlineList = room ? Array.from(room.values()).map((c) => ({ ...c, status: 'online' })) : [];
+  const onlineIds = new Set(onlineList.map((c) => String(c.id)));
+
+  const offlineMap = roomOfflineHistory.get(roomName);
+  const offlineList = offlineMap
+    ? Array.from(offlineMap.values())
+        .filter((c) => !onlineIds.has(String(c.id)) && Date.now() - c.lastSeen < 1000 * 60 * 30)
+        .sort((a, b) => b.lastSeen - a.lastSeen)
+        .slice(0, 8)
+    : [];
+
+  return { online: onlineList, offline: offlineList };
+};
+
+const emitPresence = (io, roomName) => {
+  const { online, offline } = getCollaborators(roomName);
+  io.to(roomName).emit('presence:update', {
+    collaborators: online,
+    offlineCollaborators: offline
+  });
 };
 
 const COLOR_PALETTE = [
@@ -38,13 +66,24 @@ export const initEditorSocket = (io) => {
       if (!activeRoom) return;
       const room = roomPresence.get(activeRoom);
       if (room) {
+        const departing = room.get(socket.id);
         room.delete(socket.id);
+
+        if (departing) {
+          if (!roomOfflineHistory.has(activeRoom)) {
+            roomOfflineHistory.set(activeRoom, new Map());
+          }
+          roomOfflineHistory.get(activeRoom).set(String(departing.id), {
+            ...departing,
+            status: 'offline',
+            lastSeen: Date.now()
+          });
+        }
+
         if (room.size === 0) {
           roomPresence.delete(activeRoom);
         } else {
-          io.to(activeRoom).emit('presence:update', {
-            collaborators: getCollaborators(activeRoom)
-          });
+          emitPresence(io, activeRoom);
         }
       }
       socket.leave(activeRoom);
@@ -78,10 +117,20 @@ export const initEditorSocket = (io) => {
       };
 
       roomPresence.get(roomName).set(socket.id, collaborator);
+      roomOfflineHistory.get(roomName)?.delete(String(collaborator.id));
 
-      io.to(roomName).emit('presence:update', {
-        collaborators: getCollaborators(roomName)
-      });
+      emitPresence(io, roomName);
+
+      // Immediately initiate Yjs CRDT state-vector handshake for sync recovery
+      try {
+        const serverStateVector = getStateVector(projectId);
+        socket.emit('yjs:sync-step-1', {
+          projectId,
+          stateVector: Array.from(serverStateVector)
+        });
+      } catch (err) {
+        console.error('Yjs initial sync error:', err.message);
+      }
     });
 
     socket.on('presence:file', ({ projectId, path }) => {
@@ -91,9 +140,84 @@ export const initEditorSocket = (io) => {
 
       const current = room.get(socket.id);
       room.set(socket.id, { ...current, activeFile: path || '' });
-      io.to(roomName).emit('presence:update', {
-        collaborators: getCollaborators(roomName)
+      emitPresence(io, roomName);
+    });
+
+    // Yjs CRDT Synchronization Events (conflict-free concurrent editing & recovery)
+    socket.on('yjs:sync-step-1', ({ projectId, stateVector }) => {
+      try {
+        if (!stateVector) return;
+        const diffUpdate = getDiffUpdate(projectId, stateVector);
+        socket.emit('yjs:sync-step-2', {
+          projectId,
+          update: Array.from(diffUpdate)
+        });
+      } catch (err) {
+        console.error('Yjs sync-step-1 error:', err.message);
+      }
+    });
+
+    socket.on('yjs:sync-step-2', ({ projectId, update }) => {
+      try {
+        if (!update || !update.length) return;
+        const roomName = getRoomName(projectId);
+        const binary = applyClientUpdate(projectId, update);
+        socket.to(roomName).emit('yjs:update', {
+          projectId,
+          update: Array.from(binary)
+        });
+      } catch (err) {
+        console.error('Yjs sync-step-2 error:', err.message);
+      }
+    });
+
+    socket.on('yjs:update', ({ projectId, update, filePath }) => {
+      try {
+        if (!update || !update.length) return;
+        const roomName = getRoomName(projectId);
+        const binary = applyClientUpdate(projectId, update);
+        if (filePath) {
+          syncFileTextSnapshotToMemory(projectId, filePath);
+        }
+        socket.to(roomName).emit('yjs:update', {
+          projectId,
+          update: Array.from(binary),
+          filePath
+        });
+      } catch (err) {
+        console.error('Yjs update error:', err.message);
+      }
+    });
+
+    socket.on('yjs:seed-file', ({ projectId, filePath, content }) => {
+      try {
+        if (!filePath) return;
+        const roomName = getRoomName(projectId);
+        const seedUpdate = seedFileTextIfEmpty(projectId, filePath, content || '');
+        if (seedUpdate) {
+          io.to(roomName).emit('yjs:update', {
+            projectId,
+            update: Array.from(seedUpdate),
+            filePath
+          });
+        }
+      } catch (err) {
+        console.error('Yjs seed-file error:', err.message);
+      }
+    });
+
+    socket.on('yjs:awareness-update', ({ projectId, update }) => {
+      if (!update) return;
+      const roomName = getRoomName(projectId);
+      socket.to(roomName).emit('yjs:awareness-update', {
+        projectId,
+        update
       });
+    });
+
+    socket.on('room:visibility-changed', ({ projectId, visibility }) => {
+      const roomName = getRoomName(projectId);
+      io.to(roomName).emit('room:visibility-changed', { projectId, visibility });
     });
 
     socket.on('file:change', ({ projectId, path, content, senderId, senderName }) => {

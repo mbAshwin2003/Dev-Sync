@@ -1,16 +1,19 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, useSearchParams, useNavigate, Link } from 'react-router-dom';
 import Editor from '@monaco-editor/react';
 import { io } from 'socket.io-client';
+import * as Y from 'yjs';
+import { MonacoBinding } from 'y-monaco';
 import { Code2, FilePlus, FolderOpen, Sparkles, Lock, Clock, ArrowLeft, Bell } from 'lucide-react';
 import { useAuth, API_URL } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useNotifications } from '../context/NotificationContext';
-import { initMonaco, monaco as monacoInstance } from '../components/editor/monacoSetup';
+import { initMonaco } from '../components/editor/monacoSetup';
 import FileExplorer from '../components/editor/FileExplorer';
 import EditorTabs from '../components/editor/EditorTabs';
 import EditorToolbar from '../components/editor/EditorToolbar';
 import EditorStatusBar from '../components/editor/EditorStatusBar';
+import RoomManagerModal from '../components/editor/RoomManagerModal';
 import {
   fetchWorkspaceFiles,
   createWorkspaceNodeApi,
@@ -19,6 +22,8 @@ import {
   deleteWorkspaceNodeApi,
   getSocketServerUrl
 } from '../services/workspaceApi';
+import { verifyRoomAccessApi } from '../services/roomApi';
+import { YjsSocketProvider, updateAwarenessCursorStyles } from '../services/yjsSocketProvider';
 import { detectLanguageFromName, getLanguageMeta, SUPPORTED_LANGUAGES } from '../utils/editorLanguages';
 import './CodeEditor.css';
 
@@ -44,28 +49,35 @@ const getDefaultOpenFiles = (files) => {
 
 const CodeEditor = () => {
   const { projectId: routeProjectId } = useParams();
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const inviteToken = searchParams.get('invite') || '';
   const projectId = routeProjectId || 'sandbox';
+
   const { user, token } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const { sendJoinRequest, hasRequestedProject, isAcceptedProject } = useNotifications();
 
   const [accessStatus, setAccessStatus] = useState(projectId === 'sandbox' ? 'granted' : 'checking');
   const [blockedProject, setBlockedProject] = useState(null);
+  const [blockReason, setBlockReason] = useState('project'); // 'project' | 'private_room'
+  const [currentRoom, setCurrentRoom] = useState(null);
+  const [roomsModalOpen, setRoomsModalOpen] = useState(false);
 
   const clientIdRef = useRef(`client-${Math.random().toString(36).slice(2, 10)}`);
   const selfUser = useMemo(
     () => ({
-      id: user?.id || user?._id || clientIdRef.current,
+      id: String(user?._id || user?.id || clientIdRef.current),
       name: user?.name || 'Developer',
       avatar: user?.avatar || '',
-      color: getUserColor(user?.id || user?.name || clientIdRef.current)
+      color: getUserColor(String(user?._id || user?.id || user?.name || clientIdRef.current))
     }),
     [user]
   );
 
   // Workspace state
   const [projectTitle, setProjectTitle] = useState(
-    projectId === 'sandbox' ? 'DevSync Studio Sandbox' : 'Collaborative Workspace'
+    projectId === 'sandbox' ? 'DevSync Public Sandbox' : 'Collaborative Workspace'
   );
   const [nodes, setNodes] = useState([]);
   const [contents, setContents] = useState({});
@@ -89,20 +101,22 @@ const CodeEditor = () => {
   const [lastSavedAt, setLastSavedAt] = useState(null);
   const [toastMessage, setToastMessage] = useState('');
 
-  // Collaboration state
+  // Collaboration / Yjs state
   const [socketConnected, setSocketConnected] = useState(false);
+  const [syncStatus, setSyncStatus] = useState('offline'); // 'synced' | 'syncing' | 'reconnecting' | 'offline'
   const [remotePeers, setRemotePeers] = useState([]);
-  const [remoteCursors, setRemoteCursors] = useState({}); // key: `${peerId}` -> { path, position, user }
+  const [offlinePeers, setOfflinePeers] = useState([]);
+  const [awarenessUsers, setAwarenessUsers] = useState([]);
 
   const editorRef = useRef(null);
   const socketRef = useRef(null);
-  const channelRef = useRef(null);
+  const yDocRef = useRef(null);
+  const yProviderRef = useRef(null);
+  const monacoBindingRef = useRef(null);
+  const cursorStyleElRef = useRef(null);
   const autoSaveTimersRef = useRef(new Map());
-  const cursorDecorationsRef = useRef([]);
-  const dynamicStyleElRef = useRef(null);
   const toastTimerRef = useRef(null);
   const isResizingRef = useRef(false);
-  const isRemoteEditRef = useRef(false);
   const contentsRef = useRef(contents);
   const activeFileRef = useRef(activeFile);
   const saveFileRef = useRef(null);
@@ -118,7 +132,7 @@ const CodeEditor = () => {
   const showToast = useCallback((msg) => {
     setToastMessage(msg);
     clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = setTimeout(() => setToastMessage(''), 2200);
+    toastTimerRef.current = setTimeout(() => setToastMessage(''), 2400);
   }, []);
 
   // Derived dirty paths
@@ -132,10 +146,16 @@ const CodeEditor = () => {
     return dirty;
   }, [contents, savedContents]);
 
-  // Verify project access (owner or approved member) before loading editor
+  // Verify room / project access before loading editor
   useEffect(() => {
     if (!projectId || projectId === 'sandbox') {
-      setProjectTitle('DevSync Studio Sandbox');
+      setProjectTitle('DevSync Public Sandbox');
+      setCurrentRoom({
+        roomId: 'sandbox',
+        title: 'DevSync Public Sandbox',
+        visibility: 'public',
+        isOwner: false
+      });
       setAccessStatus('granted');
       setBlockedProject(null);
       return;
@@ -165,8 +185,8 @@ const CodeEditor = () => {
       }
     ];
 
-    const checkAccessForProject = (proj) => {
-      if (!proj) return true; // unknown custom workspace id falls back to allowed
+    const checkProjectMembership = (proj) => {
+      if (!proj) return true;
       if (isAcceptedProject(projectId)) return true;
 
       const myId = String(user?._id || user?.id || '');
@@ -186,9 +206,38 @@ const CodeEditor = () => {
       });
     };
 
-    const resolveProject = async () => {
-      let projectData = null;
+    const resolveAccess = async () => {
+      // 1) Check Coding Rooms (public/private with invite token)
+      const roomResult = await verifyRoomAccessApi(projectId, inviteToken, token, user);
+      if (cancelled) return;
 
+      if (roomResult?.room) {
+        setCurrentRoom(roomResult.room);
+        setProjectTitle(roomResult.room.title || 'Coding Room');
+        if (roomResult.allowed) {
+          setBlockedProject(null);
+          setAccessStatus('granted');
+          if (roomResult.joinedViaInvite) {
+            showToast(`Joined private room "${roomResult.room.title}"`);
+          }
+          return;
+        }
+        setBlockReason('private_room');
+        setBlockedProject(roomResult.room);
+        setAccessStatus('denied');
+        setLoading(false);
+        return;
+      }
+
+      // 2) Otherwise check DevSync Project approval gate
+      setCurrentRoom({
+        roomId: projectId,
+        title: 'Project Workspace',
+        visibility: 'private',
+        isOwner: false
+      });
+
+      let projectData = null;
       try {
         const localRaw = localStorage.getItem('devsync_local_projects');
         const localList = localRaw ? JSON.parse(localRaw) : [];
@@ -200,9 +249,7 @@ const CodeEditor = () => {
       if (!projectData) {
         try {
           const res = await fetch(`${API_URL}/projects/${encodeURIComponent(projectId)}`);
-          if (res.ok) {
-            projectData = await res.json();
-          }
+          if (res.ok) projectData = await res.json();
         } catch {
           // ignore network errors
         }
@@ -214,27 +261,32 @@ const CodeEditor = () => {
 
       if (cancelled) return;
 
-      if (projectData?.title) {
-        setProjectTitle(projectData.title);
-      } else {
-        setProjectTitle('Project Workspace');
-      }
+      const resolvedTitle = projectData?.title || 'Project Workspace';
+      setProjectTitle(resolvedTitle);
+      setCurrentRoom({
+        roomId: projectId,
+        title: resolvedTitle,
+        visibility: 'private',
+        ownerName: projectData?.owner?.name || 'Project Owner',
+        isOwner: false
+      });
 
-      if (checkAccessForProject(projectData)) {
+      if (checkProjectMembership(projectData)) {
         setBlockedProject(null);
         setAccessStatus('granted');
       } else {
+        setBlockReason('project');
         setBlockedProject(projectData);
         setAccessStatus('denied');
         setLoading(false);
       }
     };
 
-    resolveProject();
+    resolveAccess();
     return () => {
       cancelled = true;
     };
-  }, [projectId, user, isAcceptedProject]);
+  }, [projectId, inviteToken, token, user, isAcceptedProject, showToast]);
 
   // Load workspace files
   const loadWorkspace = useCallback(
@@ -305,7 +357,8 @@ const CodeEditor = () => {
   const saveFile = useCallback(
     async (filePath, { silent = false } = {}) => {
       if (!filePath) return;
-      const contentToSave = contentsRef.current[filePath];
+      const yText = yDocRef.current?.getText(`file:${filePath}`);
+      const contentToSave = yText && yText.length > 0 ? yText.toString() : contentsRef.current[filePath];
       if (contentToSave === undefined) return;
 
       clearTimeout(autoSaveTimersRef.current.get(filePath));
@@ -324,13 +377,6 @@ const CodeEditor = () => {
 
         socketRef.current?.emit('file:saved', {
           projectId,
-          path: filePath,
-          updatedBy: selfUser.name,
-          updatedAt: savedAt
-        });
-        channelRef.current?.postMessage({
-          type: 'file:saved',
-          senderId: clientIdRef.current,
           path: filePath,
           updatedBy: selfUser.name,
           updatedAt: savedAt
@@ -359,44 +405,19 @@ const CodeEditor = () => {
   const saveAllDirty = useCallback(async () => {
     const targets = Array.from(dirtyPaths);
     if (targets.length === 0) {
-      if (activeFileRef.current) {
-        await saveFile(activeFileRef.current);
-      }
+      if (activeFileRef.current) await saveFile(activeFileRef.current);
       return;
     }
     await Promise.all(targets.map((p) => saveFile(p, { silent: true })));
     showToast(`Saved ${targets.length} file${targets.length > 1 ? 's' : ''}`);
   }, [dirtyPaths, saveFile, showToast]);
 
-  // Apply remote content update safely
-  const applyRemoteFileChange = useCallback((path, content) => {
-    if (!path) return;
-    isRemoteEditRef.current = true;
-    setContents((prev) => ({ ...prev, [path]: content }));
-    setNodes((prev) => prev.map((n) => (n.path === path ? { ...n, content } : n)));
-
-    const editor = editorRef.current;
-    if (editor && activeFileRef.current === path) {
-      const model = editor.getModel();
-      if (model && model.getValue() !== content) {
-        const position = editor.getPosition();
-        model.setValue(content);
-        if (position) {
-          editor.setPosition(position);
-        }
-      }
-    }
-    queueMicrotask(() => {
-      isRemoteEditRef.current = false;
-    });
-  }, []);
-
   // Apply remote file tree mutations
   const applyRemoteTreeUpdate = useCallback(({ files, oldPath, newPath, deletedPath }) => {
     if (!Array.isArray(files)) return;
     setNodes(files);
 
-    setContents((prev) => {
+    const updateMap = (prev) => {
       const next = { ...prev };
       if (deletedPath) {
         Object.keys(next).forEach((k) => {
@@ -420,33 +441,10 @@ const CodeEditor = () => {
         }
       });
       return next;
-    });
+    };
 
-    setSavedContents((prev) => {
-      const next = { ...prev };
-      if (deletedPath) {
-        Object.keys(next).forEach((k) => {
-          if (k === deletedPath || k.startsWith(`${deletedPath}/`)) delete next[k];
-        });
-      }
-      if (oldPath && newPath) {
-        Object.keys(next).forEach((k) => {
-          if (k === oldPath) {
-            next[newPath] = next[k];
-            delete next[k];
-          } else if (k.startsWith(`${oldPath}/`)) {
-            next[`${newPath}${k.slice(oldPath.length)}`] = next[k];
-            delete next[k];
-          }
-        });
-      }
-      files.forEach((f) => {
-        if (f.type === 'file' && next[f.path] === undefined) {
-          next[f.path] = f.content || '';
-        }
-      });
-      return next;
-    });
+    setContents(updateMap);
+    setSavedContents(updateMap);
 
     setOpenTabs((prev) => {
       let next = prev;
@@ -473,240 +471,188 @@ const CodeEditor = () => {
     }
   }, []);
 
-  // Setup Socket.io + BroadcastChannel real-time sync
+  // Setup Socket.io + Yjs CRDT Document + Awareness Provider
   useEffect(() => {
     if (accessStatus !== 'granted') return undefined;
+
+    const yDoc = new Y.Doc();
+    yDocRef.current = yDoc;
+
+    if (!cursorStyleElRef.current) {
+      const styleEl = document.createElement('style');
+      styleEl.setAttribute('data-yjs-cursors', 'true');
+      document.head.appendChild(styleEl);
+      cursorStyleElRef.current = styleEl;
+    }
+
     const socketUrl = getSocketServerUrl();
     const socket = io(socketUrl, {
       transports: ['websocket', 'polling'],
-      reconnectionAttempts: 5,
+      reconnection: true,
+      reconnectionAttempts: Infinity,
+      reconnectionDelay: 1000,
+      reconnectionDelayMax: 5000,
       timeout: 4000
     });
     socketRef.current = socket;
 
+    const provider = new YjsSocketProvider({
+      projectId,
+      socket,
+      doc: yDoc,
+      user: selfUser,
+      onStatusChange: (status) => setSyncStatus(status),
+      onAwarenessUsers: (list) => {
+        setAwarenessUsers(list);
+        updateAwarenessCursorStyles(provider.awareness, cursorStyleElRef.current);
+      }
+    });
+    yProviderRef.current = provider;
+
     socket.on('connect', () => {
       setSocketConnected(true);
+      setSyncStatus('syncing');
       socket.emit('workspace:join', {
         projectId,
         user: { ...selfUser, activeFile: activeFileRef.current || '' }
       });
+      // Re-run Yjs state-vector recovery handshake automatically on every reconnect
+      provider.performSync();
     });
 
     socket.on('disconnect', () => {
       setSocketConnected(false);
+      setSyncStatus('reconnecting');
     });
 
     socket.on('connect_error', () => {
       setSocketConnected(false);
+      setSyncStatus('offline');
     });
 
-    socket.on('presence:update', ({ collaborators }) => {
+    socket.io.on('reconnect_attempt', () => {
+      setSyncStatus('reconnecting');
+    });
+
+    socket.on('presence:update', ({ collaborators, offlineCollaborators }) => {
       setRemotePeers(collaborators || []);
-    });
-
-    socket.on('file:change', ({ path, content, senderId }) => {
-      if (senderId === clientIdRef.current) return;
-      applyRemoteFileChange(path, content);
+      setOfflinePeers(offlineCollaborators || []);
     });
 
     socket.on('file:saved', ({ path, updatedBy, updatedAt }) => {
       if (!path) return;
+      const latestText = yDoc.getText(`file:${path}`).toString();
       setSavedContents((prev) => ({
         ...prev,
-        [path]: contentsRef.current[path] ?? prev[path]
+        [path]: latestText || contentsRef.current[path] || prev[path]
       }));
       setLastSavedAt(updatedAt || new Date().toISOString());
       showToast(`${updatedBy} saved ${path.split('/').pop()}`);
-    });
-
-    socket.on('cursor:move', ({ socketId, path, position, user: peerUser }) => {
-      if (!socketId || !peerUser) return;
-      setRemoteCursors((prev) => ({
-        ...prev,
-        [socketId]: { path, position, user: peerUser, ts: Date.now() }
-      }));
     });
 
     socket.on('tree:update', (payload) => {
       applyRemoteTreeUpdate(payload);
     });
 
-    // Cross-tab BroadcastChannel fallback for local real-time collaboration
-    let channel = null;
-    if (typeof BroadcastChannel !== 'undefined') {
-      channel = new BroadcastChannel(`devsync_editor_${projectId}`);
-      channelRef.current = channel;
+    socket.on('room:visibility-changed', ({ visibility }) => {
+      setCurrentRoom((prev) => (prev ? { ...prev, visibility } : prev));
+      showToast(`Room is now ${visibility}`);
+    });
 
-      const announcePresence = () => {
-        channel.postMessage({
-          type: 'presence:ping',
-          senderId: clientIdRef.current,
-          user: { ...selfUser, socketId: clientIdRef.current, activeFile: activeFileRef.current || '' }
-        });
-      };
-
-      channel.onmessage = (event) => {
-        const msg = event.data;
-        if (!msg || msg.senderId === clientIdRef.current) return;
-
-        if (msg.type === 'file:change') {
-          applyRemoteFileChange(msg.path, msg.content);
-        } else if (msg.type === 'file:saved') {
-          setSavedContents((prev) => ({
-            ...prev,
-            [msg.path]: contentsRef.current[msg.path] ?? prev[msg.path]
-          }));
-          setLastSavedAt(msg.updatedAt);
-        } else if (msg.type === 'tree:update') {
-          applyRemoteTreeUpdate(msg);
-        } else if (msg.type === 'cursor:move') {
-          setRemoteCursors((prev) => ({
-            ...prev,
-            [msg.senderId]: { path: msg.path, position: msg.position, user: msg.user, ts: Date.now() }
-          }));
-        } else if (msg.type === 'presence:ping') {
-          setRemotePeers((prev) => {
-            const exists = prev.some((p) => p.socketId === msg.senderId);
-            if (exists) return prev.map((p) => (p.socketId === msg.senderId ? msg.user : p));
-            return [...prev, msg.user];
-          });
-          channel.postMessage({
-            type: 'presence:pong',
-            senderId: clientIdRef.current,
-            user: { ...selfUser, socketId: clientIdRef.current, activeFile: activeFileRef.current || '' }
-          });
-        } else if (msg.type === 'presence:pong') {
-          setRemotePeers((prev) => {
-            const exists = prev.some((p) => p.socketId === msg.senderId);
-            if (exists) return prev.map((p) => (p.socketId === msg.senderId ? msg.user : p));
-            return [...prev, msg.user];
-          });
-        } else if (msg.type === 'presence:leave') {
-          setRemotePeers((prev) => prev.filter((p) => p.socketId !== msg.senderId));
-          setRemoteCursors((prev) => {
-            const next = { ...prev };
-            delete next[msg.senderId];
-            return next;
-          });
-        }
-      };
-
-      announcePresence();
-    }
-
-    const clientId = clientIdRef.current;
     const autoSaveTimers = autoSaveTimersRef.current;
 
     return () => {
+      if (monacoBindingRef.current) {
+        monacoBindingRef.current.destroy();
+        monacoBindingRef.current = null;
+      }
+      provider.destroy();
+      yProviderRef.current = null;
+      yDoc.destroy();
+      yDocRef.current = null;
+
       socket.emit('workspace:leave');
       socket.disconnect();
       socketRef.current = null;
-      if (channel) {
-        channel.postMessage({ type: 'presence:leave', senderId: clientId });
-        channel.close();
-        channelRef.current = null;
-      }
+
       autoSaveTimers.forEach((timer) => clearTimeout(timer));
       autoSaveTimers.clear();
     };
-  }, [projectId, selfUser, accessStatus, applyRemoteFileChange, applyRemoteTreeUpdate, showToast]);
+  }, [projectId, selfUser, accessStatus, applyRemoteTreeUpdate, showToast]);
 
-  // Notify collaborators when active file changes
-  useEffect(() => {
-    socketRef.current?.emit('presence:file', { projectId, path: activeFile || '' });
-    channelRef.current?.postMessage({
-      type: 'presence:ping',
-      senderId: clientIdRef.current,
-      user: { ...selfUser, socketId: clientIdRef.current, activeFile: activeFile || '' }
-    });
-  }, [activeFile, projectId, selfUser]);
-
-  // Render remote cursor decorations in Monaco
-  useEffect(() => {
-    const editor = editorRef.current;
-    if (!editor) return;
-
-    if (!dynamicStyleElRef.current) {
-      const style = document.createElement('style');
-      style.setAttribute('data-devsync-cursors', 'true');
-      document.head.appendChild(style);
-      dynamicStyleElRef.current = style;
-    }
-
-    const activeCursors = Object.entries(remoteCursors).filter(
-      ([id, info]) => id !== socketRef.current?.id && id !== clientIdRef.current && info.path === activeFile
-    );
-
-    const cssRules = [];
-    const decorations = activeCursors.map(([id, info]) => {
-      const safeId = id.replace(/[^a-zA-Z0-9_-]/g, '');
-      const color = info.user?.color || '#06b6d4';
-      const label = String(info.user?.name || 'Peer').replace(/["\\]/g, '');
-      cssRules.push(`
-        .remote-cursor-${safeId} {
-          border-left: 2px solid ${color};
-          margin-left: -1px;
-        }
-        .remote-cursor-label-${safeId}::after {
-          content: "${label}";
-          background: ${color};
-          color: #ffffff;
-          font-size: 10px;
-          font-weight: 600;
-          padding: 1px 5px;
-          border-radius: 3px;
-          margin-left: 2px;
-          position: relative;
-          top: -12px;
-          white-space: nowrap;
-          pointer-events: none;
-        }
-      `);
-
-      return {
-        range: new monacoInstance.Range(
-          info.position.lineNumber,
-          info.position.column,
-          info.position.lineNumber,
-          info.position.column
-        ),
-        options: {
-          className: `remote-cursor-${safeId}`,
-          afterContentClassName: `remote-cursor-label-${safeId}`,
-          stickiness: monacoInstance.editor.TrackedRangeStickiness.NeverGrowsWhenTypingAtEdges
-        }
-      };
-    });
-
-    dynamicStyleElRef.current.textContent = cssRules.join('\n');
-    cursorDecorationsRef.current = editor.deltaDecorations(cursorDecorationsRef.current, decorations);
-  }, [remoteCursors, activeFile]);
-
+  // Clean up dynamic cursor stylesheet on unmount
   useEffect(() => {
     return () => {
-      if (dynamicStyleElRef.current) {
-        dynamicStyleElRef.current.remove();
-        dynamicStyleElRef.current = null;
+      if (cursorStyleElRef.current) {
+        cursorStyleElRef.current.remove();
+        cursorStyleElRef.current = null;
       }
     };
   }, []);
 
-  // Cleanup stale remote cursors occasionally
+  // Bind active Monaco model to its Yjs CRDT Y.Text + Awareness cursors/selections
   useEffect(() => {
-    const interval = setInterval(() => {
-      const cutoff = Date.now() - 25000;
-      setRemoteCursors((prev) => {
-        let changed = false;
-        const next = {};
-        Object.entries(prev).forEach(([k, v]) => {
-          if (v.ts > cutoff) next[k] = v;
-          else changed = true;
-        });
-        return changed ? next : prev;
-      });
-    }, 10000);
-    return () => clearInterval(interval);
-  }, []);
+    const editor = editorRef.current;
+    const yDoc = yDocRef.current;
+    const provider = yProviderRef.current;
+    if (!editor || !yDoc || !provider || !activeFile || accessStatus !== 'granted') return undefined;
+
+    const model = editor.getModel();
+    if (!model) return undefined;
+
+    // Update active file presence
+    provider.setActiveFile(activeFile);
+    socketRef.current?.emit('presence:file', { projectId, path: activeFile });
+
+    // Clean up previous file binding
+    if (monacoBindingRef.current) {
+      monacoBindingRef.current.destroy();
+      monacoBindingRef.current = null;
+    }
+
+    const yText = yDoc.getText(`file:${activeFile}`);
+    const initialContent = contentsRef.current[activeFile] ?? '';
+
+    // Seed once if Y.Text is empty across the room
+    if (yText.length === 0 && initialContent) {
+      provider.seedFileIfEmpty(activeFile, initialContent);
+    }
+
+    const binding = new MonacoBinding(
+      yText,
+      model,
+      new Set([editor]),
+      provider.awareness
+    );
+    monacoBindingRef.current = binding;
+
+    // Sync Y.Text edits back to React contents state for dirty tracking & auto-save
+    const onYTextChange = () => {
+      const nextValue = yText.toString();
+      contentsRef.current = { ...contentsRef.current, [activeFile]: nextValue };
+      setContents((prev) => (prev[activeFile] === nextValue ? prev : { ...prev, [activeFile]: nextValue }));
+
+      if (autoSave) {
+        clearTimeout(autoSaveTimersRef.current.get(activeFile));
+        const timer = setTimeout(() => {
+          saveFileRef.current?.(activeFile, { silent: true });
+        }, 1500);
+        autoSaveTimersRef.current.set(activeFile, timer);
+      }
+    };
+
+    yText.observe(onYTextChange);
+    // Initial style refresh
+    updateAwarenessCursorStyles(provider.awareness, cursorStyleElRef.current);
+
+    return () => {
+      yText.unobserve(onYTextChange);
+      if (monacoBindingRef.current === binding) {
+        binding.destroy();
+        monacoBindingRef.current = null;
+      }
+    };
+  }, [activeFile, projectId, accessStatus, autoSave, loading]);
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -779,9 +725,7 @@ const CodeEditor = () => {
     }
     showToast(`Created ${node.name}`);
 
-    const payload = { projectId, action: 'create', files, actor: selfUser.name };
-    socketRef.current?.emit('tree:update', payload);
-    channelRef.current?.postMessage({ type: 'tree:update', senderId: clientIdRef.current, ...payload });
+    socketRef.current?.emit('tree:update', { projectId, action: 'create', files, actor: selfUser.name });
   };
 
   const handleRenameNode = async ({ oldPath, newName }) => {
@@ -818,9 +762,7 @@ const CodeEditor = () => {
     }
 
     showToast(`Renamed to ${newName}`);
-    const payload = { projectId, action: 'rename', files, oldPath, newPath, actor: selfUser.name };
-    socketRef.current?.emit('tree:update', payload);
-    channelRef.current?.postMessage({ type: 'tree:update', senderId: clientIdRef.current, ...payload });
+    socketRef.current?.emit('tree:update', { projectId, action: 'rename', files, oldPath, newPath, actor: selfUser.name });
   };
 
   const handleDeleteNode = async (targetPath) => {
@@ -846,42 +788,7 @@ const CodeEditor = () => {
     });
 
     showToast(`Deleted ${deletedPath.split('/').pop()}`);
-    const payload = { projectId, action: 'delete', files, deletedPath, actor: selfUser.name };
-    socketRef.current?.emit('tree:update', payload);
-    channelRef.current?.postMessage({ type: 'tree:update', senderId: clientIdRef.current, ...payload });
-  };
-
-  // Code change handler
-  const handleEditorChange = (value) => {
-    if (!activeFile || isRemoteEditRef.current) return;
-    const nextValue = value ?? '';
-
-    contentsRef.current = { ...contentsRef.current, [activeFile]: nextValue };
-    setContents((prev) => ({ ...prev, [activeFile]: nextValue }));
-
-    // Real-time broadcast
-    socketRef.current?.emit('file:change', {
-      projectId,
-      path: activeFile,
-      content: nextValue,
-      senderId: clientIdRef.current,
-      senderName: selfUser.name
-    });
-    channelRef.current?.postMessage({
-      type: 'file:change',
-      senderId: clientIdRef.current,
-      path: activeFile,
-      content: nextValue
-    });
-
-    // Debounced Auto-Save
-    if (autoSave) {
-      clearTimeout(autoSaveTimersRef.current.get(activeFile));
-      const timer = setTimeout(() => {
-        saveFile(activeFile, { silent: true });
-      }, 1500);
-      autoSaveTimersRef.current.set(activeFile, timer);
-    }
+    socketRef.current?.emit('tree:update', { projectId, action: 'delete', files, deletedPath, actor: selfUser.name });
   };
 
   const handleFormatDocument = async () => {
@@ -896,7 +803,8 @@ const CodeEditor = () => {
 
   const handleDownloadActiveFile = () => {
     if (!activeFile) return;
-    const blob = new Blob([contents[activeFile] || ''], { type: 'text/plain;charset=utf-8' });
+    const text = yDocRef.current?.getText(`file:${activeFile}`)?.toString() || contents[activeFile] || '';
+    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -908,60 +816,90 @@ const CodeEditor = () => {
   const handleEditorMount = (editor, monaco) => {
     editorRef.current = editor;
 
-    // Bind Ctrl/Cmd+S inside Monaco
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => {
       if (activeFileRef.current && saveFileRef.current) saveFileRef.current(activeFileRef.current);
     });
 
-    // Bind Shift+Alt+F for formatting
     editor.addCommand(monaco.KeyMod.Shift | monaco.KeyMod.Alt | monaco.KeyCode.KeyF, () => {
       editor.getAction('editor.action.formatDocument')?.run();
     });
 
     editor.onDidChangeCursorPosition((e) => {
       setCursorPosition({ lineNumber: e.position.lineNumber, column: e.position.column });
-      if (!activeFileRef.current) return;
-      socketRef.current?.emit('cursor:move', {
-        projectId,
-        path: activeFileRef.current,
-        position: e.position
-      });
-      channelRef.current?.postMessage({
-        type: 'cursor:move',
-        senderId: clientIdRef.current,
-        path: activeFileRef.current,
-        position: e.position,
-        user: { id: selfUser.id, name: selfUser.name, color: selfUser.color }
-      });
     });
+
+    // Attach Yjs binding immediately when editor mounts for the active file
+    const yDoc = yDocRef.current;
+    const provider = yProviderRef.current;
+    const file = activeFileRef.current;
+    if (yDoc && provider && file) {
+      const model = editor.getModel();
+      if (model) {
+        if (monacoBindingRef.current) monacoBindingRef.current.destroy();
+        const yText = yDoc.getText(`file:${file}`);
+        const initialContent = contentsRef.current[file] ?? '';
+        if (yText.length === 0 && initialContent) {
+          provider.seedFileIfEmpty(file, initialContent);
+        }
+        monacoBindingRef.current = new MonacoBinding(yText, model, new Set([editor]), provider.awareness);
+        updateAwarenessCursorStyles(provider.awareness, cursorStyleElRef.current);
+      }
+    }
+  };
+
+  const handleSwitchRoom = (room) => {
+    if (!room?.roomId) return;
+    if (room.visibility === 'private' && room.inviteToken) {
+      navigate(`/editor/${encodeURIComponent(room.roomId)}?invite=${encodeURIComponent(room.inviteToken)}`);
+    } else {
+      navigate(`/editor/${encodeURIComponent(room.roomId)}`);
+    }
+  };
+
+  const handleRoomUpdated = (updatedRoom) => {
+    setCurrentRoom(updatedRoom);
+    if (updatedRoom?.visibility) {
+      socketRef.current?.emit('room:visibility-changed', {
+        projectId,
+        visibility: updatedRoom.visibility
+      });
+    }
   };
 
   const activeLanguage = activeFile
     ? languageOverrides[activeFile] || detectLanguageFromName(activeFile)
     : 'plaintext';
-
   const activeLangMeta = getLanguageMeta(activeLanguage);
 
-  // Deduplicated collaborators list (always includes self)
+  // Merge online collaborators from Socket presence & Yjs awareness
   const collaborators = useMemo(() => {
-    const list = [{ ...selfUser, socketId: socketRef.current?.id || clientIdRef.current, activeFile }];
-    const seen = new Set([selfUser.id, clientIdRef.current, socketRef.current?.id].filter(Boolean));
+    const map = new Map();
+    map.set(selfUser.id, { ...selfUser, isSelf: true, activeFile, status: 'online' });
     remotePeers.forEach((peer) => {
-      const key = peer.socketId || peer.id;
-      if (!key || seen.has(key) || (peer.id === selfUser.id && peer.socketId === socketRef.current?.id)) return;
-      seen.add(key);
-      list.push(peer);
+      if (peer?.id) map.set(String(peer.id), { ...peer, isSelf: String(peer.id) === selfUser.id, status: 'online' });
     });
-    return list;
-  }, [selfUser, remotePeers, activeFile]);
+    awarenessUsers.forEach((peer) => {
+      if (peer?.id) {
+        const prev = map.get(String(peer.id)) || {};
+        map.set(String(peer.id), { ...prev, ...peer, isSelf: String(peer.id) === selfUser.id, status: 'online' });
+      }
+    });
+    return Array.from(map.values());
+  }, [selfUser, remotePeers, awarenessUsers, activeFile]);
 
   const collaboratorsInFile = useMemo(() => {
-    return collaborators.filter(
-      (c) => c.socketId !== (socketRef.current?.id || clientIdRef.current) && c.activeFile === activeFile
-    );
+    return collaborators.filter((c) => !c.isSelf && c.activeFile === activeFile);
   }, [collaborators, activeFile]);
 
-  const connectionMode = socketConnected ? 'live' : remotePeers.length > 0 ? 'tabs' : 'offline';
+  const connectionMode = socketConnected
+    ? syncStatus === 'syncing'
+      ? 'syncing'
+      : 'live'
+    : syncStatus === 'reconnecting'
+      ? 'reconnecting'
+      : collaborators.length > 1
+        ? 'tabs'
+        : 'offline';
 
   const activeSaveState = !activeFile
     ? 'saved'
@@ -978,7 +916,7 @@ const CodeEditor = () => {
       <div className="ide-shell">
         <div className="ide-empty-state">
           <div className="ide-loader" />
-          <p>Verifying project access...</p>
+          <p>Verifying room access...</p>
         </div>
       </div>
     );
@@ -992,30 +930,40 @@ const CodeEditor = () => {
           <div className="ide-empty-icon">
             <Lock size={34} />
           </div>
-          <h2>Approval Required</h2>
+          <h2>{blockReason === 'private_room' ? 'Private Coding Room' : 'Approval Required'}</h2>
           <p>
-            You cannot enter <strong>{blockedProject?.title || projectTitle}</strong> until{' '}
-            <strong>{blockedProject?.owner?.name || 'the project creator'}</strong> approves your join request.
+            {blockReason === 'private_room' ? (
+              <>
+                <strong>{blockedProject?.title || projectTitle}</strong> is a private room hosted by{' '}
+                <strong>{blockedProject?.ownerName || 'its creator'}</strong>. Open it with a valid invitation link to join.
+              </>
+            ) : (
+              <>
+                You cannot enter <strong>{blockedProject?.title || projectTitle}</strong> until{' '}
+                <strong>{blockedProject?.owner?.name || 'the project creator'}</strong> approves your join request.
+              </>
+            )}
           </p>
           <div className="ide-empty-actions" style={{ flexWrap: 'wrap', justifyContent: 'center' }}>
-            {alreadyRequested ? (
-              <button type="button" className="ide-toolbar-btn" disabled style={{ height: '38px', padding: '0 16px' }}>
-                <Clock size={15} />
-                Request Pending Approval
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="glow-btn"
-                onClick={() => blockedProject && sendJoinRequest(blockedProject)}
-              >
-                <Bell size={15} />
-                Request to Join Project
-              </button>
-            )}
-            <Link to="/notifications" className="ide-toolbar-btn" style={{ height: '38px', padding: '0 16px', textDecoration: 'none' }}>
-              <Bell size={15} />
-              Notification Center
+            {blockReason === 'project' &&
+              (alreadyRequested ? (
+                <button type="button" className="ide-toolbar-btn" disabled style={{ height: '38px', padding: '0 16px' }}>
+                  <Clock size={15} />
+                  Request Pending Approval
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="glow-btn"
+                  onClick={() => blockedProject && sendJoinRequest(blockedProject)}
+                >
+                  <Bell size={15} />
+                  Request to Join Project
+                </button>
+              ))}
+            <Link to="/editor" className="ide-toolbar-btn" style={{ height: '38px', padding: '0 16px', textDecoration: 'none' }}>
+              <Code2 size={15} />
+              Open Sandbox
             </Link>
             <Link to="/dashboard" className="ide-toolbar-btn" style={{ height: '38px', padding: '0 16px', textDecoration: 'none' }}>
               <ArrowLeft size={15} />
@@ -1031,6 +979,8 @@ const CodeEditor = () => {
     <div className="ide-shell">
       <EditorToolbar
         projectTitle={projectTitle}
+        roomVisibility={currentRoom?.visibility || 'public'}
+        onOpenRoomsModal={() => setRoomsModalOpen(true)}
         sidebarOpen={sidebarOpen}
         onToggleSidebar={() => setSidebarOpen((p) => !p)}
         onSave={() => (activeFile ? saveFile(activeFile) : saveAllDirty())}
@@ -1093,11 +1043,10 @@ const CodeEditor = () => {
               <Editor
                 height="100%"
                 width="100%"
-                path={`file:///workspace/${activeFile}`}
+                path={`file:///workspace/${projectId}/${activeFile}`}
                 language={activeLanguage}
-                value={contents[activeFile] ?? ''}
+                defaultValue={contents[activeFile] ?? ''}
                 theme={theme === 'dark' ? 'devsync-dark' : 'devsync-light'}
-                onChange={handleEditorChange}
                 onMount={handleEditorMount}
                 options={{
                   fontSize,
@@ -1204,6 +1153,19 @@ const CodeEditor = () => {
         }}
         hasActiveFile={Boolean(activeFile)}
         collaboratorCount={collaborators.length}
+      />
+
+      <RoomManagerModal
+        open={roomsModalOpen}
+        onClose={() => setRoomsModalOpen(false)}
+        currentRoom={currentRoom}
+        currentProjectId={projectId}
+        token={token}
+        user={selfUser}
+        onlineCollaborators={collaborators}
+        offlineCollaborators={offlinePeers}
+        onSwitchRoom={handleSwitchRoom}
+        onRoomUpdated={handleRoomUpdated}
       />
     </div>
   );

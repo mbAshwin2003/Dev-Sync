@@ -1006,3 +1006,400 @@
     overflow-x: auto;
   }
 }
+
+/* Room visibility badges, presence dots & Rooms/Share Modal */
+.ide-collab-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 2px 6px;
+  cursor: pointer;
+}
+
+.ide-collab-btn:hover {
+  background: hsl(var(--card-border) / 0.5);
+  border-color: hsl(var(--card-border));
+}
+
+.ide-vis-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border: 1px solid;
+}
+
+.ide-vis-badge.public {
+  color: hsl(var(--success));
+  border-color: hsl(var(--success) / 0.35);
+  background: hsl(var(--success) / 0.12);
+}
+
+.ide-vis-badge.private {
+  color: #f59e0b;
+  border-color: rgba(245, 158, 11, 0.35);
+  background: rgba(245, 158, 11, 0.12);
+}
+
+.ide-vis-badge.toolbar {
+  padding: 1px 6px;
+  font-size: 0.62rem;
+}
+
+.ide-status-item.sync-syncing,
+.ide-status-item.sync-reconnecting {
+  color: #f59e0b;
+  font-weight: 600;
+}
+
+.ide-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1300;
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.ide-modal {
+  width: 100%;
+  max-width: 560px;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  background: hsl(var(--card));
+  border: 1px solid hsl(var(--card-border));
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+}
+
+.ide-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 16px 18px;
+  border-bottom: 1px solid hsl(var(--card-border));
+}
+
+.ide-modal-header h3 {
+  font-size: 1.05rem;
+}
+
+.ide-modal-sub {
+  font-size: 0.78rem;
+  color: hsl(var(--muted));
+  margin-top: 2px;
+}
+
+.ide-modal-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 8px 14px;
+  border-bottom: 1px solid hsl(var(--card-border));
+  background: hsl(var(--background) / 0.5);
+}
+
+.ide-modal-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: hsl(var(--muted));
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ide-modal-tabs button.active {
+  background: hsl(var(--primary) / 0.14);
+  color: hsl(var(--primary));
+  border-color: hsl(var(--primary) / 0.35);
+}
+
+.ide-modal-body {
+  padding: 16px 18px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ide-room-card-active {
+  padding: 14px;
+  border-radius: 10px;
+  background: hsl(var(--background));
+  border: 1px solid hsl(var(--card-border));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ide-room-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.ide-room-card-top h4 {
+  font-size: 0.96rem;
+  margin-top: 6px;
+}
+
+.ide-room-badge-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.ide-room-id-pill {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: hsl(var(--muted));
+}
+
+.ide-current-pill {
+  font-size: 0.64rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: hsl(var(--primary) / 0.18);
+  color: hsl(var(--primary));
+}
+
+.ide-invite-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: hsl(var(--muted));
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.ide-invite-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ide-invite-input {
+  flex: 1;
+  padding: 7px 10px !important;
+  font-size: 0.76rem !important;
+  font-family: var(--font-mono) !important;
+  border-radius: 6px !important;
+}
+
+.ide-invite-hint {
+  font-size: 0.72rem;
+  color: hsl(var(--muted));
+}
+
+.ide-presence-section h5,
+.ide-create-room-form h5,
+.ide-rooms-list-section h5 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: hsl(var(--muted));
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 8px;
+}
+
+.ide-presence-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.ide-presence-dot.online {
+  background: hsl(var(--success));
+  box-shadow: 0 0 6px hsl(var(--success) / 0.7);
+}
+
+.ide-presence-dot.offline {
+  background: hsl(var(--muted));
+}
+
+.ide-presence-dot.avatar-corner {
+  position: absolute;
+  bottom: -1px;
+  right: -1px;
+  border: 2px solid hsl(var(--card));
+}
+
+.ide-presence-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ide-presence-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: hsl(var(--background));
+  border: 1px solid hsl(var(--card-border) / 0.6);
+}
+
+.ide-presence-row.offline {
+  opacity: 0.65;
+}
+
+.ide-presence-avatar-wrap {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+}
+
+.ide-presence-avatar-wrap img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.ide-presence-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.ide-presence-meta strong {
+  font-size: 0.84rem;
+}
+
+.ide-presence-meta span {
+  font-size: 0.72rem;
+  color: hsl(var(--muted));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ide-you-tag {
+  font-size: 0.72rem;
+  color: hsl(var(--primary));
+  font-weight: 500;
+}
+
+.ide-color-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.ide-create-room-form {
+  padding: 14px;
+  border-radius: 10px;
+  background: hsl(var(--background));
+  border: 1px solid hsl(var(--card-border));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ide-create-room-form input {
+  padding: 8px 10px !important;
+  font-size: 0.82rem !important;
+}
+
+.ide-create-room-grid {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ide-create-room-grid input {
+  flex: 1;
+  min-width: 180px;
+}
+
+.ide-vis-toggle {
+  display: inline-flex;
+  border: 1px solid hsl(var(--card-border));
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.ide-vis-toggle button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border: none;
+  background: transparent;
+  color: hsl(var(--muted));
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ide-vis-toggle button.active {
+  background: hsl(var(--primary) / 0.2);
+  color: hsl(var(--foreground));
+}
+
+.ide-form-error {
+  font-size: 0.76rem;
+  color: #f87171;
+}
+
+.ide-rooms-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ide-room-list-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: hsl(var(--background));
+  border: 1px solid hsl(var(--card-border));
+}
+
+.ide-room-list-item.current {
+  border-color: hsl(var(--primary) / 0.5);
+}
+
+.ide-room-list-item strong {
+  display: block;
+  font-size: 0.88rem;
+  margin-top: 4px;
+}
+
+.ide-room-list-item p {
+  font-size: 0.76rem;
+  color: hsl(var(--muted));
+  margin-top: 2px;
+}
+
+.ide-muted-sm {
+  font-size: 0.8rem;
+  color: hsl(var(--muted));
+}

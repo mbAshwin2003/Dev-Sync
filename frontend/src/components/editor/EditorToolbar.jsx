@@ -12,11 +12,16 @@ import {
   Minus,
   Plus,
   Users,
-  Check
+  Check,
+  Globe,
+  Lock,
+  Share2
 } from 'lucide-react';
 
 const EditorToolbar = ({
   projectTitle,
+  roomVisibility = 'public',
+  onOpenRoomsModal,
   sidebarOpen,
   onToggleSidebar,
   onSave,
@@ -55,6 +60,10 @@ const EditorToolbar = ({
         <div className="ide-project-meta">
           <span className="ide-project-dot" />
           <span className="ide-project-title">{projectTitle}</span>
+          <span className={`ide-vis-badge toolbar ${roomVisibility}`}>
+            {roomVisibility === 'private' ? <Lock size={10} /> : <Globe size={10} />}
+            {roomVisibility}
+          </span>
         </div>
 
         {toastMessage && (
@@ -66,15 +75,20 @@ const EditorToolbar = ({
       </div>
 
       <div className="ide-toolbar-right">
-        <div className="ide-collaborators" title={`${collaborators.length} active in workspace`}>
+        <button
+          type="button"
+          className="ide-collaborators ide-collab-btn"
+          onClick={onOpenRoomsModal}
+          title={`${collaborators.length} online — click to manage rooms, presence & invite link`}
+        >
           <Users size={13} className="ide-collab-icon" />
           <div className="ide-avatar-stack">
             {collaborators.slice(0, 4).map((member) => (
               <div
-                key={member.socketId || member.id}
+                key={member.socketId || member.clientId || member.id}
                 className="ide-avatar-chip"
                 style={{ borderColor: member.color || 'hsl(var(--primary))', backgroundColor: `${member.color || '#7c3aed'}33` }}
-                title={member.activeFile ? `${member.name} — ${member.activeFile}` : member.name}
+                title={member.activeFile ? `${member.name} (online) — ${member.activeFile}` : `${member.name} (online)`}
               >
                 {member.avatar ? (
                   <img src={member.avatar} alt={member.name} />
@@ -87,7 +101,17 @@ const EditorToolbar = ({
               <div className="ide-avatar-chip more">+{collaborators.length - 4}</div>
             )}
           </div>
-        </div>
+        </button>
+
+        <button
+          type="button"
+          className="ide-toolbar-btn"
+          onClick={onOpenRoomsModal}
+          title="Rooms & Shareable Invite Link"
+        >
+          <Share2 size={14} />
+          <span>Share</span>
+        </button>
 
         <label className="ide-autosave-toggle" title="Automatically save changes after 1.5s">
           <input type="checkbox" checked={autoSave} onChange={onToggleAutoSave} />
