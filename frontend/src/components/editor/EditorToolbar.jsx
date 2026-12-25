@@ -15,13 +15,19 @@ import {
   Check,
   Globe,
   Lock,
-  Share2
+  Share2,
+  Bot,
+  PanelRight
 } from 'lucide-react';
 
 const EditorToolbar = ({
   projectTitle,
   roomVisibility = 'public',
   onOpenRoomsModal,
+  onToggleAI,
+  aiPanelOpen = false,
+  onToggleBottomPanel,
+  bottomPanelOpen = false,
   sidebarOpen,
   onToggleSidebar,
   onSave,
@@ -111,6 +117,26 @@ const EditorToolbar = ({
         >
           <Share2 size={14} />
           <span>Share</span>
+        </button>
+
+        <button
+          type="button"
+          className={`ide-toolbar-btn ${aiPanelOpen ? 'active' : ''}`}
+          onClick={onToggleAI}
+          title="Open AI Coding Assistant"
+        >
+          <Bot size={14} />
+          <span>AI</span>
+        </button>
+
+        <button
+          type="button"
+          className={`ide-toolbar-btn ${bottomPanelOpen ? 'active' : ''}`}
+          onClick={onToggleBottomPanel}
+          title="Open Bottom Panel (Terminal, Output, Problems, Tests)"
+        >
+          <PanelRight size={14} />
+          <span>Panel</span>
         </button>
 
         <label className="ide-autosave-toggle" title="Automatically save changes after 1.5s">

@@ -14,6 +14,8 @@ import EditorTabs from '../components/editor/EditorTabs';
 import EditorToolbar from '../components/editor/EditorToolbar';
 import EditorStatusBar from '../components/editor/EditorStatusBar';
 import RoomManagerModal from '../components/editor/RoomManagerModal';
+import AIAssistantPanel from '../components/editor/AIAssistantPanel';
+import BottomPanel from '../components/editor/BottomPanel';
 import {
   fetchWorkspaceFiles,
   createWorkspaceNodeApi,
@@ -91,6 +93,8 @@ const CodeEditor = () => {
   // Editor preferences
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [sidebarWidth, setSidebarWidth] = useState(250);
+  const [aiPanelOpen, setAiPanelOpen] = useState(false);
+  const [bottomPanelOpen, setBottomPanelOpen] = useState(false);
   const [autoSave, setAutoSave] = useState(() => localStorage.getItem('devsync_autosave') !== 'false');
   const [fontSize, setFontSize] = useState(() => Number(localStorage.getItem('devsync_fontsize')) || 14);
   const [wordWrap, setWordWrap] = useState(() => localStorage.getItem('devsync_wordwrap') || 'on');
@@ -981,6 +985,10 @@ const CodeEditor = () => {
         projectTitle={projectTitle}
         roomVisibility={currentRoom?.visibility || 'public'}
         onOpenRoomsModal={() => setRoomsModalOpen(true)}
+        onToggleAI={() => setAiPanelOpen((p) => !p)}
+        aiPanelOpen={aiPanelOpen}
+        onToggleBottomPanel={() => setBottomPanelOpen((p) => !p)}
+        bottomPanelOpen={bottomPanelOpen}
         sidebarOpen={sidebarOpen}
         onToggleSidebar={() => setSidebarOpen((p) => !p)}
         onSave={() => (activeFile ? saveFile(activeFile) : saveAllDirty())}
@@ -1021,7 +1029,7 @@ const CodeEditor = () => {
           </>
         )}
 
-        <section className="ide-editor-pane">
+        <section className={`ide-editor-pane ${aiPanelOpen ? 'with-ai-panel' : ''} ${bottomPanelOpen ? 'with-bottom-panel' : ''}`}>
           {openTabs.length > 0 && (
             <EditorTabs
               openTabs={openTabs}
@@ -1137,6 +1145,16 @@ const CodeEditor = () => {
               </div>
             )}
           </div>
+
+          {aiPanelOpen && (
+            <AIAssistantPanel
+              open={true}
+              onClose={() => setAiPanelOpen(false)}
+              activeFile={activeFile}
+              activeContent={contents[activeFile] ?? ''}
+              user={selfUser}
+            />
+          )}
         </section>
       </div>
 
@@ -1154,6 +1172,15 @@ const CodeEditor = () => {
         hasActiveFile={Boolean(activeFile)}
         collaboratorCount={collaborators.length}
       />
+
+      {bottomPanelOpen && (
+        <BottomPanel
+          open={true}
+          onClose={() => setBottomPanelOpen(false)}
+          activeFile={activeFile}
+          onTogglePanel={() => setBottomPanelOpen((p) => !p)}
+        />
+      )}
 
       <RoomManagerModal
         open={roomsModalOpen}
