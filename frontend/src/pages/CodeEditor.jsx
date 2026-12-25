@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useParams, useSearchParams, useNavigate, Link } from 'react-router-dom';
-import Editor from '@monaco-editor/react';
 import { io } from 'socket.io-client';
 import * as Y from 'yjs';
 import { MonacoBinding } from 'y-monaco';
@@ -8,7 +7,6 @@ import { Code2, FilePlus, FolderOpen, Sparkles, Lock, Clock, ArrowLeft, Bell } f
 import { useAuth, API_URL } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useNotifications } from '../context/NotificationContext';
-import { initMonaco } from '../components/editor/monacoSetup';
 import FileExplorer from '../components/editor/FileExplorer';
 import EditorTabs from '../components/editor/EditorTabs';
 import EditorToolbar from '../components/editor/EditorToolbar';
@@ -29,8 +27,39 @@ import { YjsSocketProvider, updateAwarenessCursorStyles } from '../services/yjsS
 import { detectLanguageFromName, getLanguageMeta, SUPPORTED_LANGUAGES } from '../utils/editorLanguages';
 import './CodeEditor.css';
 
-// Initialize local Monaco workers & custom languages once
+// Initialize local Monaco workers & custom languages once (worker config only; the editor
+// itself is lazy-loaded on mobile below to avoid shipping the heavy editor bundle to phones).
+import { initMonaco, loader } from '../components/editor/monacoSetup';
 initMonaco();
+
+/**
+ * Lazy-loads Monaco Editor (@monaco-editor/react) only when needed.
+ * On desktop it is loaded immediately. On mobile it is deferred until the
+ * editor pane is actually shown, keeping the initial mobile bundle small.
+ */
+const MonacoEditor = React.lazy(() =>
+  import('@monaco-editor/react').then((mod) => ({ default: mod.default }))
+);
+
+const LazyMonacoEditor = ({ isMobile = false, ...props }) => {
+  const [mounted, setMounted] = useState(!isMobile);
+
+  useEffect(() => {
+    if (!isMobile) {
+      setMounted(true);
+      return;
+    }
+    if (!mounted) setMounted(true);
+  }, [isMobile, mounted]);
+
+  if (!mounted) return null;
+
+  return (
+    <React.Suspense fallback={null}>
+      <MonacoEditor {...props} />
+    </React.Suspense>
+  );
+};
 
 const COLOR_PALETTE = ['#8b5cf6', '#06b6d4', '#ec4899', '#10b981', '#f59e0b', '#3b82f6'];
 
@@ -95,6 +124,11 @@ const CodeEditor = () => {
   const [sidebarWidth, setSidebarWidth] = useState(250);
   const [aiPanelOpen, setAiPanelOpen] = useState(false);
   const [bottomPanelOpen, setBottomPanelOpen] = useState(false);
+
+  // Mobile view state: which main area is shown on mobile (<768px)
+  const [mobileView, setMobileView] = useState('editor'); // 'editor' | 'explorer' | 'ai' | 'panel' | 'collaborators'
+  const [isMobile, setIsMobile] = useState(typeof window !== 'undefined' && window.innerWidth < 768);
+  const [monacoEditor, setMonacoEditor] = useState(null); // lazily loaded on mobile
   const [autoSave, setAutoSave] = useState(() => localStorage.getItem('devsync_autosave') !== 'false');
   const [fontSize, setFontSize] = useState(() => Number(localStorage.getItem('devsync_fontsize')) || 14);
   const [wordWrap, setWordWrap] = useState(() => localStorage.getItem('devsync_wordwrap') || 'on');
@@ -658,6 +692,32 @@ const CodeEditor = () => {
     };
   }, [activeFile, projectId, accessStatus, autoSave, loading]);
 
+  // Detect mobile viewport and keep mobile view state in sync
+  // Debounced to avoid re-rendering on every pixel of drag.
+  const debounce = useCallback((fn, wait) => {
+    let timer;
+    return (...args) => {
+      clearTimeout(timer);
+      timer = setTimeout(() => fn(...args), wait);
+    };
+  }, []);
+
+  const updateMobile = () => setIsMobile(window.innerWidth < 768);
+  const debouncedUpdateMobile = useMemo(() => debounce(updateMobile, 150), [debounce]);
+
+  useEffect(() => {
+    updateMobile();
+    window.addEventListener('resize', debouncedUpdateMobile);
+    return () => {
+      window.removeEventListener('resize', debouncedUpdateMobile);
+    };
+  }, [debouncedUpdateMobile]);
+
+  // On mobile, only one main area at a time: hide sidebar/panels when a dedicated mobile view is active
+  const showExplorer = isMobile ? mobileView === 'explorer' : sidebarOpen;
+  const showAiPanel = isMobile ? mobileView === 'ai' : aiPanelOpen;
+  const showBottomPanel = isMobile ? mobileView === 'panel' : bottomPanelOpen;
+
   // Keyboard shortcuts
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -991,6 +1051,9 @@ const CodeEditor = () => {
         bottomPanelOpen={bottomPanelOpen}
         sidebarOpen={sidebarOpen}
         onToggleSidebar={() => setSidebarOpen((p) => !p)}
+        mobileView={mobileView}
+        setMobileView={setMobileView}
+        isMobile={isMobile}
         onSave={() => (activeFile ? saveFile(activeFile) : saveAllDirty())}
         onFormat={handleFormatDocument}
         onDownload={handleDownloadActiveFile}
@@ -1010,7 +1073,7 @@ const CodeEditor = () => {
       />
 
       <div className="ide-body">
-        {sidebarOpen && (
+        {showExplorer && (
           <>
             <div style={{ width: `${sidebarWidth}px`, flexShrink: 0, display: 'flex', minHeight: 0 }}>
               <FileExplorer
@@ -1023,13 +1086,14 @@ const CodeEditor = () => {
                 onDeleteNode={handleDeleteNode}
                 onRefresh={() => loadWorkspace({ silent: true })}
                 isRefreshing={isRefreshing}
+                isMobile={isMobile}
               />
             </div>
             <div className="ide-resizer" onMouseDown={handleResizeStart} title="Drag to resize sidebar" />
           </>
         )}
 
-        <section className={`ide-editor-pane ${aiPanelOpen ? 'with-ai-panel' : ''} ${bottomPanelOpen ? 'with-bottom-panel' : ''}`}>
+        <section className={`ide-editor-pane mobile-view-${mobileView} ${showAiPanel ? 'with-ai-panel' : ''} ${showBottomPanel ? 'with-bottom-panel' : ''}`}>
           {openTabs.length > 0 && (
             <EditorTabs
               openTabs={openTabs}
@@ -1048,7 +1112,8 @@ const CodeEditor = () => {
                 <p>Loading workspace files...</p>
               </div>
             ) : activeFile ? (
-              <Editor
+              <LazyMonacoEditor
+                isMobile={isMobile}
                 height="100%"
                 width="100%"
                 path={`file:///workspace/${projectId}/${activeFile}`}
@@ -1057,13 +1122,13 @@ const CodeEditor = () => {
                 theme={theme === 'dark' ? 'devsync-dark' : 'devsync-light'}
                 onMount={handleEditorMount}
                 options={{
-                  fontSize,
+                  fontSize: Math.max(isMobile ? 12 : 11, fontSize),
                   fontFamily: "'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace",
                   fontLigatures: true,
                   tabSize: activeLangMeta.tabSize,
                   insertSpaces: true,
                   wordWrap,
-                  minimap: { enabled: true },
+                  minimap: { enabled: !isMobile },
                   smoothScrolling: true,
                   cursorBlinking: 'smooth',
                   cursorSmoothCaretAnimation: 'on',
@@ -1153,6 +1218,7 @@ const CodeEditor = () => {
               activeFile={activeFile}
               activeContent={contents[activeFile] ?? ''}
               user={selfUser}
+              isMobile={isMobile}
             />
           )}
         </section>
@@ -1171,6 +1237,7 @@ const CodeEditor = () => {
         }}
         hasActiveFile={Boolean(activeFile)}
         collaboratorCount={collaborators.length}
+        isMobile={isMobile}
       />
 
       {bottomPanelOpen && (
@@ -1179,6 +1246,7 @@ const CodeEditor = () => {
           onClose={() => setBottomPanelOpen(false)}
           activeFile={activeFile}
           onTogglePanel={() => setBottomPanelOpen((p) => !p)}
+          isMobile={isMobile}
         />
       )}
 
@@ -1193,6 +1261,7 @@ const CodeEditor = () => {
         offlineCollaborators={offlinePeers}
         onSwitchRoom={handleSwitchRoom}
         onRoomUpdated={handleRoomUpdated}
+        isMobile={isMobile}
       />
     </div>
   );

@@ -5,6 +5,40 @@ import Card from '../components/Card';
 import SearchBar from '../components/SearchBar';
 import { LayoutDashboard, Plus, Send, Sparkles, FolderKanban } from 'lucide-react';
 
+const dashboardStyles = `
+  .dashboard-mobile-pad { padding: 20px 16px !important; }
+  .dashboard-h1 { font-size: 1.75rem !important; }
+  .dashboard-stats-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .dashboard-modal-panel {
+    width: 100%;
+    max-width: 100%;
+    padding: 24px 16px;
+  }
+
+  @media (min-width: 768px) {
+    .dashboard-mobile-pad { padding: 40px 20px !important; }
+    .dashboard-h1 { font-size: 2.5rem !important; }
+    .dashboard-stats-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .dashboard-modal-panel {
+      width: 90%;
+      max-width: 500px;
+      padding: 32px;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .dashboard-stats-grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+`;
+
 const LOCAL_PROJECTS_KEY = 'devsync_local_projects';
 
 const MOCK_PROJECTS = [
@@ -212,11 +246,13 @@ const Dashboard = () => {
   };
 
   return (
-    <div className="container" style={{ padding: '40px 20px' }}>
-      {/* Header section */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '40px', flexWrap: 'wrap', gap: '20px' }}>
-        <div>
-          <h1 style={{ fontSize: '2.5rem', fontWeight: 800 }}>
+    <>
+      <style>{dashboardStyles}</style>
+      <div className="container dashboard-mobile-pad" style={{ padding: '40px 20px' }}>
+        {/* Header section */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px', flexWrap: 'wrap', gap: '20px' }}>
+          <div>
+            <h1 style={{ fontSize: '2.5rem', fontWeight: 800 }} className="dashboard-h1">
             Welcome, <span className="gradient-text">{user?.name || 'Developer'}</span>!
           </h1>
           <p style={{ color: 'hsl(var(--muted))', marginTop: '4px' }}>
@@ -230,7 +266,7 @@ const Dashboard = () => {
       </div>
 
       {/* Stats row */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '20px', marginBottom: '40px' }}>
+      <div className="dashboard-stats-grid" style={{ gap: '20px', marginBottom: '40px' }}>
         <div className="glass-panel" style={{ padding: '24px', display: 'flex', alignItems: 'center', gap: '16px' }}>
           <div style={{ padding: '12px', background: 'hsl(var(--primary) / 0.15)', borderRadius: '12px', color: 'hsl(var(--primary))' }}>
             <FolderKanban size={24} />
@@ -293,7 +329,7 @@ const Dashboard = () => {
           No projects matched your search criteria. Create one to get started!
         </div>
       ) : (
-        <div className="grid">
+        <div className="grid dashboard-projects-grid">
           {projects.map((project) => (
             <Card
               key={project._id}
@@ -315,7 +351,7 @@ const Dashboard = () => {
           backgroundColor: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(8px)',
           display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000
         }}>
-          <div className="glass-panel" style={{ width: '90%', maxWidth: '500px', padding: '32px', position: 'relative' }}>
+          <div className="glass-panel dashboard-modal-panel" style={{ width: '90%', maxWidth: '500px', padding: '32px', position: 'relative' }}>
             <h2 style={{ marginBottom: '24px', fontSize: '1.5rem' }}>Create New Project</h2>
             <form onSubmit={handleCreateProject} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div>
@@ -360,7 +396,8 @@ const Dashboard = () => {
           </div>
         </div>
       )}
-    </div>
+      </div>
+      </>
   );
 };
 

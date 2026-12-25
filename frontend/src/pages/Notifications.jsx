@@ -28,29 +28,73 @@ const Notifications = () => {
   } = useNotifications();
   const [activeTab, setActiveTab] = useState('incoming'); // 'incoming' | 'sent'
 
-  return (
-    <div className="container" style={{ padding: '40px 20px', maxWidth: '900px' }}>
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: '16px',
-          marginBottom: '28px'
-        }}
-      >
-        <div>
-          <h1 style={{ fontSize: '2.2rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <Bell size={28} style={{ color: 'hsl(var(--primary))' }} />
-            Notification <span className="gradient-text">Center</span>
-          </h1>
-          <p style={{ color: 'hsl(var(--muted))', marginTop: '4px' }}>
-            Approve incoming collaboration requests and track your pending project invitations.
-          </p>
-        </div>
+  const notificationsStyles = `
+    .notifications-mobile-pad { padding: 20px 16px !important; }
+    .notifications-container { max-width: 100% !important; width: 100% !important; }
+    .notifications-header-actions {
+      flex-direction: column !important;
+      align-items: stretch !important;
+      gap: 10px !important;
+    }
+    .notifications-actions {
+      flex-direction: column !important;
+      align-items: stretch !important;
+      gap: 8px !important;
+    }
+    .notifications-actions button {
+      width: 100% !important;
+      justify-content: center !important;
+    }
 
-        <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+    @media (min-width: 768px) {
+      .notifications-mobile-pad { padding: 40px 20px !important; }
+      .notifications-container {
+        max-width: 900px !important;
+        width: auto !important;
+      }
+      .notifications-header-actions {
+        flex-direction: row !important;
+        align-items: center !important;
+        gap: 16px !important;
+      }
+      .notifications-actions {
+        flex-direction: row !important;
+        align-items: center !important;
+        gap: 10px !important;
+      }
+      .notifications-actions button {
+        width: auto !important;
+        justify-content: flex-start !important;
+      }
+    }
+  `;
+
+  return (
+    <>
+      <style>{notificationsStyles}</style>
+      <div className="container notifications-mobile-pad notifications-container" style={{ padding: '40px 20px', maxWidth: '900px' }}>
+        <div
+          className="notifications-header-actions"
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '16px',
+            marginBottom: '28px'
+          }}
+        >
+          <div>
+            <h1 style={{ fontSize: '2.2rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <Bell size={28} style={{ color: 'hsl(var(--primary))' }} />
+              Notification <span className="gradient-text">Center</span>
+            </h1>
+            <p style={{ color: 'hsl(var(--muted))', marginTop: '4px' }}>
+              Approve incoming collaboration requests and track your pending project invitations.
+            </p>
+          </div>
+
+          <div className="notifications-actions" style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
           <button type="button" className="theme-btn" style={{ padding: '8px 14px', gap: '6px' }} onClick={refreshNotifications}>
             <RefreshCw size={14} />
             Refresh
@@ -237,6 +281,7 @@ const Notifications = () => {
         </div>
       )}
     </div>
+    </>
   );
 };
 

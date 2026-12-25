@@ -1,16 +1,32 @@
-import React from 'react';
+import React, { memo, useCallback } from 'react';
 import { X, ChevronRight } from 'lucide-react';
 import { detectLanguageFromName, getLanguageMeta } from '../../utils/editorLanguages';
 
-const EditorTabs = ({
-  openTabs,
-  activeFile,
-  dirtyPaths,
-  collaboratorsInFile,
-  onSelectTab,
-  onCloseTab
-}) => {
+const EditorTabs = memo(({ openTabs, activeFile, dirtyPaths, collaboratorsInFile, onSelectTab, onCloseTab }) => {
   const breadcrumbs = activeFile ? activeFile.split('/') : [];
+
+  const handleSelectTab = useCallback(
+    (filePath) => onSelectTab(filePath),
+    [onSelectTab]
+  );
+
+  const handleCloseTab = useCallback(
+    (e, filePath) => {
+      e.stopPropagation();
+      onCloseTab(filePath);
+    },
+    [onCloseTab]
+  );
+
+  const handleMiddleClick = useCallback(
+    (e, filePath) => {
+      if (e.button === 1) {
+        e.preventDefault();
+        onCloseTab(filePath);
+      }
+    },
+    [onCloseTab]
+  );
 
   return (
     <div className="ide-tabs-wrapper">
@@ -27,13 +43,8 @@ const EditorTabs = ({
               role="tab"
               aria-selected={isActive}
               className={`ide-tab ${isActive ? 'active' : ''}`}
-              onClick={() => onSelectTab(filePath)}
-              onMouseDown={(e) => {
-                if (e.button === 1) {
-                  e.preventDefault();
-                  onCloseTab(filePath);
-                }
-              }}
+              onClick={() => handleSelectTab(filePath)}
+              onMouseDown={(e) => handleMiddleClick(e, filePath)}
               title={filePath}
             >
               <span
@@ -47,10 +58,7 @@ const EditorTabs = ({
                 type="button"
                 className={`ide-tab-close ${isDirty ? 'dirty' : ''}`}
                 aria-label={`Close ${name}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onCloseTab(filePath);
-                }}
+                onClick={(e) => handleCloseTab(e, filePath)}
               >
                 {isDirty ? <span className="ide-dirty-dot-tab" /> : <X size={13} />}
               </button>
@@ -88,6 +96,6 @@ const EditorTabs = ({
       )}
     </div>
   );
-};
+});
 
 export default EditorTabs;

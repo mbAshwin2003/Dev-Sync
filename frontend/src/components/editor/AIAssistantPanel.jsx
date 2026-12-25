@@ -22,7 +22,7 @@ const AI_QUICK_ACTIONS = [
   { label: 'Document', icon: FileText, hint: 'Add comments and docs' }
 ];
 
-const AIAssistantPanel = ({ open, onClose, activeFile, activeContent, user }) => {
+const AIAssistantPanel = ({ open, onClose, activeFile, activeContent, user, isMobile = false }) => {
   const [messages, setMessages] = useState([
     {
       id: '1',
@@ -87,7 +87,7 @@ const AIAssistantPanel = ({ open, onClose, activeFile, activeContent, user }) =>
   };
 
   return (
-    <aside className="ide-ai-panel">
+    <aside className={`ide-ai-panel ${isMobile ? 'ide-ai-panel-mobile' : ''}`}>
       <div className="ide-ai-header">
         <div className="ide-ai-header-left">
           <Bot size={16} className="ide-ai-icon" />

@@ -11,6 +11,35 @@ const SignIn = () => {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  const signinStyles = `
+    .signin-mobile-pad { padding: 20px 16px !important; }
+    .signin-h1 { font-size: 1.75rem !important; }
+    .signin-glass-panel {
+      width: 100%;
+      max-width: 100%;
+      padding: 24px 16px !important;
+    }
+    .signin-input {
+      height: 44px !important;
+      padding: 0 48px 0 48px !important;
+      font-size: 0.95rem !important;
+    }
+
+    @media (min-width: 768px) {
+      .signin-mobile-pad { padding: 30px 20px !important; }
+      .signin-h1 { font-size: 2.5rem !important; }
+      .signin-glass-panel {
+        width: 100%;
+        max-width: 440px;
+        padding: 36px 32px !important;
+      }
+      .signin-input {
+        height: auto !important;
+        padding-left: 44px !important;
+      }
+    }
+  `;
+
   // Authentication Fields
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -40,38 +69,40 @@ const SignIn = () => {
   };
 
   return (
-    <div
-      className="container"
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'center',
-        alignItems: 'center',
-        minHeight: 'calc(100vh - 100px)',
-        padding: '30px 20px',
-      }}
-    >
-      <div style={{ textAlign: 'center', marginBottom: '24px' }}>
-        <div
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '8px',
-            padding: '6px 14px',
-            borderRadius: '20px',
-            background: 'hsl(var(--card))',
-            border: '1px solid hsl(var(--card-border))',
-            fontSize: '0.85rem',
-            color: 'hsl(var(--primary))',
-            fontWeight: 600,
-            marginBottom: '12px',
-          }}
-        >
-          <Sparkles size={14} /> Connect & Collaborate with Developers
-        </div>
-        <h1 style={{ fontSize: '2.5rem', fontWeight: 800, margin: 0, letterSpacing: '-0.02em' }}>
-          Welcome to <span className="gradient-text">DevSync</span>
-        </h1>
+    <>
+      <style>{signinStyles}</style>
+      <div
+        className="container signin-mobile-pad"
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'center',
+          alignItems: 'center',
+          minHeight: 'calc(100vh - 67px)',
+          padding: '30px 20px',
+        }}
+      >
+        <div style={{ textAlign: 'center', marginBottom: '24px' }}>
+          <div
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '8px',
+              padding: '6px 14px',
+              borderRadius: '20px',
+              background: 'hsl(var(--card))',
+              border: '1px solid hsl(var(--card-border))',
+              fontSize: '0.85rem',
+              color: 'hsl(var(--primary))',
+              fontWeight: 600,
+              marginBottom: '12px',
+            }}
+          >
+            <Sparkles size={14} /> Connect & Collaborate with Developers
+          </div>
+          <h1 style={{ fontSize: '2.5rem', fontWeight: 800, margin: 0, letterSpacing: '-0.02em' }} className="signin-h1">
+            Welcome to <span className="gradient-text">DevSync</span>
+          </h1>
         <p style={{ color: 'hsl(var(--muted))', marginTop: '8px', fontSize: '1rem', maxWidth: '420px' }}>
           {isRegisterMode
             ? 'Create your developer account to showcase your skills and find project partners'
@@ -80,7 +111,7 @@ const SignIn = () => {
       </div>
 
       <div
-        className="glass-panel"
+        className="glass-panel signin-glass-panel"
         style={{
           width: '100%',
           maxWidth: '440px',
@@ -156,6 +187,7 @@ const SignIn = () => {
                 placeholder="Full Name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
+                className="signin-input"
                 style={{ paddingLeft: '44px' }}
               />
             </div>
@@ -177,6 +209,7 @@ const SignIn = () => {
               placeholder="Email Address"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              className="signin-input"
               style={{ paddingLeft: '44px' }}
             />
           </div>
@@ -197,6 +230,7 @@ const SignIn = () => {
               placeholder="Password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              className="signin-input"
               style={{ paddingLeft: '44px' }}
             />
           </div>
@@ -261,7 +295,8 @@ const SignIn = () => {
           </button>
         </p>
       </div>
-    </div>
+      </div>
+    </>
   );
 };
 

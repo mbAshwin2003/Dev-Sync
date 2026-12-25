@@ -54,7 +54,48 @@ const Chats = () => {
   const [filterText, setFilterText] = useState('');
   const [draft, setDraft] = useState('');
   const [refreshing, setRefreshing] = useState(false);
+  const [showSidebar, setShowSidebar] = useState(true);
   const messagesEndRef = useRef(null);
+
+  const chatsStyles = `
+    .chats-mobile-header {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: hsl(var(--card));
+      border-bottom: 1px solid hsl(var(--card-border));
+      position: sticky;
+      top: 67px;
+      z-index: 200;
+    }
+    .chats-mobile-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: none;
+      border: none;
+      color: hsl(var(--foreground));
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+      min-height: 44px;
+      min-width: 44px;
+      padding: 0 8px;
+    }
+    .chats-bubble-wrap-mobile {
+      max-width: 85% !important;
+    }
+    .chats-composer-mobile {
+      padding: 12px 16px !important;
+      gap: 10px !important;
+    }
+
+    @media (min-width: 768px) {
+      .chats-mobile-header { display: none !important; }
+      .chats-bubble-wrap-mobile { max-width: min(68%, 540px) !important; }
+    }
+  `;
 
   // Sync selected conversation from URL query param (?chat=<id>) or default to first conversation
   useEffect(() => {
@@ -119,192 +160,220 @@ const Chats = () => {
     }
   };
 
-  return (
-    <div className="chats-shell">
-      {/* Left Sidebar: All conversation profiles */}
-      <aside className="chats-sidebar">
-        <div className="chats-sidebar-header">
-          <div className="chats-title-row">
-            <h2>
-              <MessageSquare size={18} />
-              Chats
-            </h2>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <span
-                className={`chats-sync-pill ${socketConnected ? 'online' : ''}`}
-                title={socketConnected ? 'Real-time chat connected' : 'Local/tab sync mode'}
-              >
-                {socketConnected ? <Wifi size={12} /> : <WifiOff size={12} />}
-              </span>
-              <button
-                type="button"
-                className="chats-icon-btn"
-                onClick={handleRefresh}
-                title="Refresh conversations"
-              >
-                <RefreshCw size={14} className={refreshing ? 'ide-spin' : ''} />
-              </button>
-            </div>
-          </div>
-
-          <div className="chats-search-wrap">
-            <Search size={14} className="chats-search-icon" />
-            <input
-              type="text"
-              placeholder="Search conversations..."
-              value={filterText}
-              onChange={(e) => setFilterText(e.target.value)}
-            />
+  const renderSidebar = () => (
+    <aside className="chats-sidebar">
+      <div className="chats-sidebar-header">
+        <div className="chats-title-row">
+          <h2>
+            <MessageSquare size={18} />
+            Chats
+          </h2>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <span
+              className={`chats-sync-pill ${socketConnected ? 'online' : ''}`}
+              title={socketConnected ? 'Real-time chat connected' : 'Local/tab sync mode'}
+            >
+              {socketConnected ? <Wifi size={12} /> : <WifiOff size={12} />}
+            </span>
+            <button
+              type="button"
+              className="chats-icon-btn"
+              onClick={handleRefresh}
+              title="Refresh conversations"
+            >
+              <RefreshCw size={14} className={refreshing ? 'ide-spin' : ''} />
+            </button>
           </div>
         </div>
 
-        <div className="chats-list">
-          {filteredChats.length === 0 ? (
-            <div className="chats-list-empty">
-              <Users size={28} style={{ opacity: 0.45 }} />
-              <p>{chats.length === 0 ? 'No conversations yet.' : 'No matching chats.'}</p>
-              {chats.length === 0 && (
-                <Link to="/partners" className="glow-btn" style={{ padding: '7px 14px', fontSize: '0.8rem' }}>
-                  Find Partners
-                </Link>
-              )}
-            </div>
-          ) : (
-            filteredChats.map((chat) => {
-              const lastMsg = chat.messages?.[chat.messages.length - 1];
-              const isActive = chat.id === activeChatId;
-              return (
-                <button
-                  key={chat.id}
-                  type="button"
-                  className={`chats-list-item ${isActive ? 'active' : ''}`}
-                  onClick={() => handleSelectChat(chat)}
-                >
-                  <img
-                    src={chat.otherAvatar || DEFAULT_AVATAR}
-                    alt={chat.otherName}
-                    className="chats-avatar"
-                  />
-                  <div className="chats-item-body">
-                    <div className="chats-item-top">
-                      <span className="chats-item-name">{chat.otherName}</span>
-                      <span className="chats-item-time">{formatListTime(lastMsg?.timestamp || chat.updatedAt)}</span>
-                    </div>
-                    <div className="chats-item-bottom">
-                      <span className="chats-item-preview">
-                        {lastMsg ? lastMsg.text : 'Started a conversation'}
-                      </span>
-                      {chat.unreadCount > 0 && (
-                        <span className="chats-unread-badge">
-                          {chat.unreadCount > 9 ? '9+' : chat.unreadCount}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </button>
-              );
-            })
-          )}
+        <div className="chats-search-wrap">
+          <Search size={14} className="chats-search-icon" />
+          <input
+            type="text"
+            placeholder="Search conversations..."
+            value={filterText}
+            onChange={(e) => setFilterText(e.target.value)}
+          />
         </div>
-      </aside>
+      </div>
 
-      {/* Right Pane: Active Conversation */}
-      <section className="chats-main">
-        {!selectedChat ? (
-          <div className="chats-empty-state">
-            <div className="chats-empty-icon">
-              <MessageSquare size={34} />
-            </div>
-            <h2>Your DevSync Chat Space</h2>
-            <p>
-              Select a profile on the left to continue chatting, or head to Find Partners and click{' '}
-              <strong>Connect</strong> to start a new conversation.
-            </p>
-            <Link to="/partners" className="glow-btn">
-              <Users size={16} />
-              Browse Developers
-            </Link>
+      <div className="chats-list">
+        {filteredChats.length === 0 ? (
+          <div className="chats-list-empty">
+            <Users size={28} style={{ opacity: 0.45 }} />
+            <p>{chats.length === 0 ? 'No conversations yet.' : 'No matching chats.'}</p>
+            {chats.length === 0 && (
+              <Link to="/partners" className="glow-btn" style={{ padding: '7px 14px', fontSize: '0.8rem' }}>
+                Find Partners
+              </Link>
+            )}
           </div>
         ) : (
-          <>
-            <header className="chats-header">
-              <div className="chats-header-user">
+          filteredChats.map((chat) => {
+            const lastMsg = chat.messages?.[chat.messages.length - 1];
+            const isActive = chat.id === activeChatId;
+            return (
+              <button
+                key={chat.id}
+                type="button"
+                className={`chats-list-item ${isActive ? 'active' : ''}`}
+                onClick={() => {
+                  handleSelectChat(chat);
+                  setShowSidebar(false);
+                }}
+              >
                 <img
-                  src={selectedChat.otherAvatar || DEFAULT_AVATAR}
-                  alt={selectedChat.otherName}
+                  src={chat.otherAvatar || DEFAULT_AVATAR}
+                  alt={chat.otherName}
                   className="chats-avatar"
                 />
-                <div>
-                  <h3>{selectedChat.otherName}</h3>
-                  <span className="chats-header-sub">
-                    {selectedChat.otherEmail || 'DevSync collaborator'}
-                  </span>
+                <div className="chats-item-body">
+                  <div className="chats-item-top">
+                    <span className="chats-item-name">{chat.otherName}</span>
+                    <span className="chats-item-time">{formatListTime(lastMsg?.timestamp || chat.updatedAt)}</span>
+                  </div>
+                  <div className="chats-item-bottom">
+                    <span className="chats-item-preview">
+                      {lastMsg ? lastMsg.text : 'Started a conversation'}
+                    </span>
+                    {chat.unreadCount > 0 && (
+                      <span className="chats-unread-badge">
+                        {chat.unreadCount > 9 ? '9+' : chat.unreadCount}
+                      </span>
+                    )}
+                  </div>
                 </div>
-              </div>
-              <Link to="/partners" className="theme-btn" style={{ padding: '7px 12px', fontSize: '0.8rem', textDecoration: 'none', gap: '6px' }}>
-                <Users size={14} />
-                Partners
-              </Link>
-            </header>
-
-            <div className="chats-messages">
-              {selectedChat.messages.length === 0 ? (
-                <div className="chats-thread-empty">
-                  <MessageSquare size={28} style={{ opacity: 0.4 }} />
-                  <p>No messages with {selectedChat.otherName} yet.</p>
-                  <span>Send a message below to kick off your collaboration!</span>
-                </div>
-              ) : (
-                selectedChat.messages.map((msg, idx) => {
-                  const isMe =
-                    Boolean(msg.fromMe) ||
-                    (userId && String(msg.from?.id) === String(userId)) ||
-                    (userEmail && String(msg.from?.email || '').toLowerCase() === userEmail.toLowerCase());
-                  return (
-                    <div
-                      key={msg.messageId || idx}
-                      className={`chats-bubble-row ${isMe ? 'me' : 'them'}`}
-                    >
-                      {!isMe && (
-                        <img
-                          src={selectedChat.otherAvatar || DEFAULT_AVATAR}
-                          alt={selectedChat.otherName}
-                          className="chats-bubble-avatar"
-                        />
-                      )}
-                      <div className="chats-bubble-wrap">
-                        <div className={`chats-bubble ${isMe ? 'me' : 'them'} ${msg.temp ? 'temp' : ''}`}>
-                          {msg.text}
-                        </div>
-                        <span className="chats-bubble-time">
-                          {formatMessageTime(msg.timestamp)}
-                          {msg.temp ? ' · sending...' : ''}
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-              <div ref={messagesEndRef} />
-            </div>
-
-            <form className="chats-composer" onSubmit={handleSend}>
-              <input
-                type="text"
-                placeholder={`Message ${selectedChat.otherName}...`}
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                autoFocus
-              />
-              <button type="submit" className="glow-btn" disabled={!draft.trim()}>
-                <Send size={15} />
-                Send
               </button>
-            </form>
-          </>
+            );
+          })
         )}
-      </section>
-    </div>
+      </div>
+    </aside>
+  );
+
+  const renderMain = () => (
+    <section className="chats-main">
+      {!selectedChat ? (
+        <div className="chats-empty-state">
+          <div className="chats-empty-icon">
+            <MessageSquare size={34} />
+          </div>
+          <h2>Your DevSync Chat Space</h2>
+          <p>
+            Select a profile on the left to continue chatting, or head to Find Partners and click{' '}
+            <strong>Connect</strong> to start a new conversation.
+          </p>
+          <Link to="/partners" className="glow-btn">
+            <Users size={16} />
+            Browse Developers
+          </Link>
+        </div>
+      ) : (
+        <>
+          <header className="chats-header">
+            <div className="chats-header-user">
+              <img
+                src={selectedChat.otherAvatar || DEFAULT_AVATAR}
+                alt={selectedChat.otherName}
+                className="chats-avatar"
+              />
+              <div>
+                <h3>{selectedChat.otherName}</h3>
+                <span className="chats-header-sub">
+                  {selectedChat.otherEmail || 'DevSync collaborator'}
+                </span>
+              </div>
+            </div>
+            <Link to="/partners" className="theme-btn" style={{ padding: '7px 12px', fontSize: '0.8rem', textDecoration: 'none', gap: '6px' }}>
+              <Users size={14} />
+              Partners
+            </Link>
+          </header>
+
+          <div className="chats-messages">
+            {selectedChat.messages.length === 0 ? (
+              <div className="chats-thread-empty">
+                <MessageSquare size={28} style={{ opacity: 0.4 }} />
+                <p>No messages with {selectedChat.otherName} yet.</p>
+                <span>Send a message below to kick off your collaboration!</span>
+              </div>
+            ) : (
+              selectedChat.messages.map((msg, idx) => {
+                const isMe =
+                  Boolean(msg.fromMe) ||
+                  (userId && String(msg.from?.id) === String(userId)) ||
+                  (userEmail && String(msg.from?.email || '').toLowerCase() === userEmail.toLowerCase());
+                return (
+                  <div
+                    key={msg.messageId || idx}
+                    className={`chats-bubble-row ${isMe ? 'me' : 'them'}`}
+                  >
+                    {!isMe && (
+                      <img
+                        src={selectedChat.otherAvatar || DEFAULT_AVATAR}
+                        alt={selectedChat.otherName}
+                        className="chats-bubble-avatar"
+                      />
+                    )}
+                    <div className="chats-bubble-wrap chats-bubble-wrap-mobile">
+                      <div className={`chats-bubble ${isMe ? 'me' : 'them'} ${msg.temp ? 'temp' : ''}`}>
+                        {msg.text}
+                      </div>
+                      <span className="chats-bubble-time">
+                        {formatMessageTime(msg.timestamp)}
+                        {msg.temp ? ' · sending...' : ''}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+            <div ref={messagesEndRef} />
+          </div>
+
+          <form className="chats-composer chats-composer-mobile" onSubmit={handleSend}>
+            <input
+              type="text"
+              placeholder={`Message ${selectedChat.otherName}...`}
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              autoFocus
+            />
+            <button type="submit" className="glow-btn" disabled={!draft.trim()}>
+              <Send size={15} />
+              Send
+            </button>
+          </form>
+        </>
+      )}
+    </section>
+  );
+
+  return (
+    <>
+      <style>{chatsStyles}</style>
+      <div className="chats-shell">
+        {/* Mobile header with back button */}
+        <header className="chats-mobile-header">
+          {!selectedChat && (
+            <button type="button" className="chats-mobile-back" onClick={() => setShowSidebar(true)}>
+              <MessageSquare size={18} /> Chats
+            </button>
+          )}
+          {selectedChat && (
+            <button type="button" className="chats-mobile-back" onClick={() => setShowSidebar(true)}>
+              <MessageSquare size={18} /> Chats
+            </button>
+          )}
+          {selectedChat && (
+            <span style={{ fontWeight: 600, fontSize: '0.95rem', color: 'hsl(var(--foreground))' }}>{selectedChat.otherName}</span>
+          )}
+        </header>
+
+        {/* Mobile: show either sidebar OR main conversation */}
+        {showSidebar ? renderSidebar() : renderMain()}
+      </div>
+    </>
   );
 };
 

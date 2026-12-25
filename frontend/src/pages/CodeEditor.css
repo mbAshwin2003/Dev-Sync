@@ -470,6 +470,15 @@
   display: flex;
 }
 
+/* Mobile: tree actions are always visible (tap-friendly — no hover dependency). */
+@media (max-width: 767px) {
+  .ide-tree-row .ide-tree-actions {
+    display: flex;
+    opacity: 1;
+    visibility: visible;
+  }
+}
+
 .ide-tree-actions .ide-icon-btn {
   width: 20px;
   height: 20px;
@@ -2074,6 +2083,504 @@
   font-size: 0.7rem;
   color: hsl(var(--muted));
   margin-left: 8px;
+}
+
+/* ===== Mobile responsive (<768px) ===== */
+@media (max-width: 767px) {
+  .ide-shell {
+    height: 100vh;
+    min-height: auto;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Body: stacked layout — toolbar fixed top, editor center, bottom panel collapsible */
+  .ide-body {
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* Hide explorer & resizer by default on mobile; shown when mobileView === explorer */
+  .ide-explorer {
+    display: none;
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 76vw;
+    max-width: 320px;
+    z-index: 40;
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.35);
+  }
+
+  .ide-explorer.mobile-open {
+    display: flex;
+  }
+
+  .ide-resizer {
+    display: none;
+  }
+
+  /* Monaco container takes full width & height on mobile */
+  .ide-monaco-container {
+    height: 100%;
+    width: 100%;
+    min-height: 0;
+  }
+
+  .ide-editor-pane {
+    min-height: 0;
+    height: 100%;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    padding-right: 0 !important;
+    padding-bottom: 0 !important;
+  }
+
+  .ide-editor-pane.with-ai-panel,
+  .ide-editor-pane.with-bottom-panel {
+    padding-right: 0 !important;
+    padding-bottom: 0 !important;
+  }
+
+  /* Hide AI panel & bottom panel by default; shown via mobileView */
+  .ide-ai-panel {
+    display: none;
+    position: fixed;
+    top: 48px;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100vw;
+    max-width: 100vw;
+    height: 100vh;
+    z-index: 45;
+  }
+
+  /* AI panel bottom sheet on mobile: fixed bottom, slide up */
+  .ide-ai-panel-mobile {
+    top: auto;
+    bottom: 0;
+    height: 70vh;
+    min-height: 300px;
+    max-height: 85vh;
+    border-radius: 16px 16px 0 0;
+    border-top: 1px solid hsl(var(--card-border));
+    border-left: none;
+    border-right: none;
+    box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.35);
+    animation: ide-slide-up 0.25s ease-out;
+  }
+
+  @keyframes ide-slide-up {
+    from { transform: translateY(100%); opacity: 0; }
+    to { transform: none; opacity: 1; }
+  }
+
+  .ide-ai-panel.mobile-open,
+  .ide-ai-panel-mobile.mobile-open {
+    display: flex;
+  }
+
+  .ide-ai-panel-mobile .ide-ai-header {
+    padding: 10px 16px;
+  }
+
+  .ide-ai-panel-mobile .ide-ai-quick-actions {
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 16px;
+  }
+
+  .ide-ai-panel-mobile .ide-ai-quick-btn {
+    width: 100%;
+    justify-content: flex-start;
+    height: 44px;
+    padding: 8px 12px;
+    font-size: 0.82rem;
+  }
+
+  .ide-ai-panel-mobile .ide-ai-messages {
+    padding: 10px 16px;
+  }
+
+  .ide-ai-panel-mobile .ide-ai-composer {
+    padding: 10px 16px;
+  }
+
+  .ide-ai-panel-mobile .ide-ai-input-wrap {
+    height: 44px;
+  }
+
+  .ide-ai-panel-mobile .ide-ai-input {
+    font-size: 0.85rem;
+    padding: 6px 12px;
+  }
+
+  .ide-ai-panel-mobile .ide-ai-send-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .ide-bottom-panel {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    width: 100vw;
+    height: 60vh;
+    min-height: 200px;
+    max-height: 80vh;
+    z-index: 45;
+    box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.35);
+    border-top: 1px solid hsl(var(--card-border));
+  }
+
+  .ide-bottom-panel.mobile-closed {
+    display: none;
+  }
+
+  /* Mobile view switcher bar under editor */
+  .ide-mobile-view-switcher {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px 8px;
+    background: hsl(var(--card));
+    border-top: 1px solid hsl(var(--card-border));
+    flex-shrink: 0;
+    overflow-x: auto;
+  }
+
+  .ide-mobile-view-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 44px;
+    min-width: 44px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid hsl(var(--card-border));
+    background: hsl(var(--background));
+    color: hsl(var(--foreground));
+    font-size: 0.78rem;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+    flex-shrink: 0;
+  }
+
+  .ide-mobile-view-btn:hover {
+    border-color: hsl(var(--primary) / 0.5);
+    background: hsl(var(--primary) / 0.08);
+  }
+
+  .ide-mobile-view-btn.active {
+    background: hsl(var(--primary) / 0.14);
+    color: hsl(var(--primary));
+    border-color: hsl(var(--primary) / 0.35);
+  }
+
+  .ide-mobile-view-btn svg {
+    flex-shrink: 0;
+  }
+
+  /* Mobile: hide text labels in toolbar, icons only */
+  .ide-toolbar {
+    height: 56px;
+    padding: 0 8px;
+    gap: 6px;
+  }
+
+  .ide-toolbar-left,
+  .ide-toolbar-right {
+    gap: 6px;
+  }
+
+  .ide-project-title,
+  .ide-toggle-label,
+  .ide-font-stepper span,
+  .ide-toolbar-btn span {
+    display: none;
+  }
+
+  .ide-icon-btn {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: 8px;
+  }
+
+  .ide-toolbar-btn {
+    height: 44px;
+    padding: 0 8px;
+    min-width: 44px;
+    border-radius: 8px;
+    font-size: 0.78rem;
+  }
+
+  .ide-vis-badge.toolbar {
+    display: none;
+  }
+
+  .ide-collaborators {
+    gap: 4px;
+    margin-right: 0;
+  }
+
+  .ide-collaborators .ide-avatar-chip {
+    width: 32px;
+    height: 32px;
+    font-size: 0.75rem;
+    margin-left: -8px;
+  }
+
+  .ide-collaborators .ide-avatar-chip.more {
+    font-size: 0.75rem;
+  }
+
+  .ide-collab-btn {
+    padding: 6px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+  }
+
+  .ide-avatar-stack {
+    gap: 2px;
+  }
+
+  .ide-collaborators .ide-avatar-chip:not(:first-child) {
+    margin-left: -8px;
+  }
+
+  /* Only max 2 avatars + count on mobile */
+  .ide-collaborators .ide-avatar-chip.more {
+    display: inline-flex;
+  }
+
+  /* Font stepper hidden on mobile */
+  .ide-font-stepper {
+    display: none;
+  }
+
+  /* Sidebar open button label text hidden */
+  .ide-toggle-label {
+    display: none;
+  }
+
+  /* Tabs: compact */
+  .ide-tab {
+    height: 40px;
+    padding: 0 8px 0 10px;
+    font-size: 0.78rem;
+    gap: 5px;
+  }
+
+  .ide-tab-name {
+    max-width: 140px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    display: inline-block;
+  }
+
+  /* Status bar: stack items vertically on mobile */
+  .ide-statusbar {
+    height: auto;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px 12px;
+    font-size: 0.72rem;
+  }
+
+  .ide-statusbar-left,
+  .ide-statusbar-right {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    width: 100%;
+  }
+
+  .ide-status-item {
+    white-space: normal;
+    font-size: 0.72rem;
+  }
+
+  /* Language selector: simplified on mobile */
+  .ide-language-select-wrap {
+    width: 100%;
+  }
+
+  .ide-language-select {
+    width: 100% !important;
+    padding: 6px 10px !important;
+    height: 44px !important;
+    border: 1px solid hsl(var(--card-border)) !important;
+    border-radius: 8px !important;
+    background: hsl(var(--background)) !important;
+    font-size: 0.8rem !important;
+  }
+
+  /* Toast stays readable */
+  .ide-toast {
+    font-size: 0.78rem;
+    padding: 4px 10px;
+  }
+
+  /* Empty state shortcuts & chips compact */
+  .ide-shortcuts {
+    gap: 10px;
+    font-size: 0.7rem;
+  }
+
+  .ide-quick-item {
+    height: 44px;
+    padding: 8px 10px;
+  }
+
+  /* AI quick actions: full-width buttons */
+  .ide-ai-quick-actions {
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .ide-ai-quick-btn {
+    width: 100%;
+    justify-content: flex-start;
+    height: 44px;
+    padding: 8px 12px;
+    font-size: 0.82rem;
+  }
+
+  /* Bottom panel: tabs scrollable horizontally, terminal input 44px+ */
+  .ide-panel-tabs {
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+    padding-bottom: 4px;
+  }
+
+  .ide-panel-tab {
+    height: 44px;
+    padding: 0 12px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    font-size: 0.8rem;
+  }
+
+  .ide-terminal-input {
+    min-height: 44px;
+    height: 44px;
+    font-size: 0.82rem;
+    padding: 8px 12px;
+  }
+
+  .ide-terminal-input-row {
+    margin-top: 10px;
+    padding-top: 10px;
+  }
+
+  /* Explorer rows: touch-friendly 44px+ height */
+  .ide-tree-row {
+    height: 44px;
+    min-height: 44px;
+    font-size: 0.86rem;
+    padding: 6px 8px;
+    align-items: center;
+  }
+
+  .ide-tree-row.active {
+    font-weight: 500;
+  }
+
+  .ide-tree-actions .ide-icon-btn {
+    width: 40px;
+    height: 40px;
+  }
+
+  /* Context menu: replace with tap-friendly buttons — hide hover-revealed menu on mobile */
+  .ide-tree-actions {
+    display: flex;
+    gap: 4px;
+  }
+
+  .ide-context-menu {
+    display: none;
+  }
+
+  /* Room modal: full-screen on mobile */
+  .ide-modal-backdrop {
+    padding: 0;
+    align-items: stretch;
+    justify-content: stretch;
+    backdrop-filter: blur(4px);
+  }
+
+  .ide-modal {
+    width: 100vw;
+    height: 100vh;
+    max-width: 100vw;
+    max-height: 100vh;
+    border-radius: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .ide-modal-body {
+    overflow-y: auto;
+    flex: 1;
+  }
+
+  .ide-presence-row {
+    height: 44px;
+    min-height: 44px;
+    padding: 8px 10px;
+  }
+
+  .ide-presence-avatar-wrap {
+    width: 36px;
+    height: 36px;
+  }
+
+  .ide-room-list-item {
+    height: 44px;
+    min-height: 44px;
+    padding: 8px 12px;
+  }
+
+  /* Compact presence list */
+  .ide-presence-list {
+    gap: 4px;
+  }
+
+  /* Mobile: full-width primary buttons in modal */
+  .ide-toolbar-btn.primary {
+    width: 100%;
+    justify-content: center;
+    height: 48px;
+    font-size: 0.9rem;
+  }
+
+  .ide-create-room-grid {
+    flex-direction: column;
+  }
+
+  .ide-create-room-grid input {
+    min-width: auto;
+  }
 }
 
 /* Responsive: hide AI panel on narrow screens */

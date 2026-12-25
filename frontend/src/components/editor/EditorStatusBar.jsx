@@ -1,31 +1,27 @@
-import React from 'react';
+import { memo, useCallback } from 'react';
 import { Wifi, WifiOff, CheckCircle2, Clock, Loader2 } from 'lucide-react';
 import { SUPPORTED_LANGUAGES, getLanguageMeta } from '../../utils/editorLanguages';
 
-const EditorStatusBar = ({
-  connectionMode, // 'live' | 'syncing' | 'reconnecting' | 'tabs' | 'offline'
-  saveState, // 'saved' | 'saving' | 'dirty'
-  lastSavedAt,
-  cursorPosition,
-  activeLanguage,
-  onChangeLanguage,
-  hasActiveFile,
-  collaboratorCount
-}) => {
+const EditorStatusBar = memo(({ connectionMode, saveState, lastSavedAt, cursorPosition, activeLanguage, onChangeLanguage, hasActiveFile, collaboratorCount, isMobile = false }) => {
   const langMeta = getLanguageMeta(activeLanguage);
 
   const formattedTime = lastSavedAt
     ? new Date(lastSavedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
     : '';
 
+  const handleLanguageChange = useCallback(
+    (e) => onChangeLanguage(e.target.value),
+    [onChangeLanguage]
+  );
+
   return (
-    <footer className="ide-statusbar">
-      <div className="ide-statusbar-left">
+    <footer className={`ide-statusbar ${isMobile ? 'ide-statusbar-mobile' : ''}`}>
+      <div className={`ide-statusbar-left ${isMobile ? 'ide-statusbar-stack' : ''}`}>
         <span className={`ide-status-item sync-${connectionMode}`} title="Yjs CRDT real-time synchronization status">
           {connectionMode === 'live' ? (
             <>
               <Wifi size={12} />
-              <span>Yjs Synced ({collaboratorCount} online)</span>
+              <span>{isMobile ? 'Synced' : `Yjs Synced (${collaboratorCount} online)`}</span>
             </>
           ) : connectionMode === 'syncing' ? (
             <>
@@ -40,7 +36,7 @@ const EditorStatusBar = ({
           ) : connectionMode === 'tabs' ? (
             <>
               <Wifi size={12} />
-              <span>Tab Sync ({collaboratorCount} online)</span>
+              <span>{isMobile ? 'Tab Sync' : `Tab Sync (${collaboratorCount} online)`}</span>
             </>
           ) : (
             <>
@@ -72,7 +68,7 @@ const EditorStatusBar = ({
         )}
       </div>
 
-      <div className="ide-statusbar-right">
+      <div className={`ide-statusbar-right ${isMobile ? 'ide-statusbar-stack' : ''}`}>
         {hasActiveFile && (
           <>
             <span className="ide-status-item">
@@ -85,7 +81,7 @@ const EditorStatusBar = ({
               <select
                 className="ide-language-select"
                 value={activeLanguage}
-                onChange={(e) => onChangeLanguage(e.target.value)}
+                onChange={handleLanguageChange}
                 aria-label="Language mode"
               >
                 {SUPPORTED_LANGUAGES.map((lang) => (
@@ -101,6 +97,6 @@ const EditorStatusBar = ({
       </div>
     </footer>
   );
-};
+});
 
 export default EditorStatusBar;

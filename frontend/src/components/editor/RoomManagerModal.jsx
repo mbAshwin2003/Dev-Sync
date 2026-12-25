@@ -41,7 +41,8 @@ const RoomManagerModal = ({
   onlineCollaborators = [],
   offlineCollaborators = [],
   onSwitchRoom,
-  onRoomUpdated
+  onRoomUpdated,
+  isMobile = false
 }) => {
   const [tab, setTab] = useState('share'); // 'share' | 'rooms'
   const [rooms, setRooms] = useState([]);
@@ -134,8 +135,8 @@ const RoomManagerModal = ({
   };
 
   return (
-    <div className="ide-modal-backdrop" onClick={onClose}>
-      <div className="ide-modal" onClick={(e) => e.stopPropagation()}>
+    <div className={`ide-modal-backdrop ${isMobile ? 'ide-modal-mobile' : ''}`} onClick={onClose}>
+      <div className={`ide-modal ${isMobile ? 'ide-modal-mobile-content' : ''}`} onClick={(e) => e.stopPropagation()}>
         <div className="ide-modal-header">
           <div>
             <h3>Collaboration & Rooms</h3>

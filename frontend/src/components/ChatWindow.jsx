@@ -52,23 +52,24 @@ const ChatWindow = ({ developer, open = true, onClose, index = 0 }) => {
   };
 
   const rightOffset = 20 + index * 340;
+  const isMobile = window.innerWidth <= 768;
 
   const winStyle = isMaximized
     ? {
         position: 'fixed',
         zIndex: 1100,
-        right: '24px',
-        bottom: '20px',
-        width: 'min(480px, calc(100vw - 48px))',
-        height: 'min(72vh, 620px)'
+        right: isMobile ? '12px' : '24px',
+        bottom: isMobile ? '12px' : '20px',
+        width: isMobile ? 'calc(100vw - 24px)' : 'min(480px, calc(100vw - 48px))',
+        height: isMobile ? 'calc(100vh - 24px)' : 'min(72vh, 620px)'
       }
     : {
         position: 'fixed',
         zIndex: 1050,
-        right: `${Math.min(rightOffset, window.innerWidth - 340)}px`,
-        bottom: '20px',
-        width: '325px',
-        height: '420px'
+        right: isMobile ? '12px' : `${Math.min(rightOffset, window.innerWidth - 340)}px`,
+        bottom: isMobile ? '12px' : '20px',
+        width: isMobile ? 'calc(100vw - 24px)' : '325px',
+        height: isMobile ? 'calc(100vh - 24px)' : '420px'
       };
 
   return (
@@ -149,9 +150,11 @@ const ChatWindow = ({ developer, open = true, onClose, index = 0 }) => {
               border: 'none',
               color: 'hsl(var(--muted))',
               cursor: 'pointer',
-              padding: '4px',
+              padding: '10px',  /* 44px touch target */
               borderRadius: '4px',
-              display: 'inline-flex'
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center'
             }}
             title={isMaximized ? 'Restore' : 'Expand'}
           >
@@ -165,9 +168,11 @@ const ChatWindow = ({ developer, open = true, onClose, index = 0 }) => {
               border: 'none',
               color: 'hsl(var(--muted))',
               cursor: 'pointer',
-              padding: '4px',
+              padding: '10px',  /* 44px touch target */
               borderRadius: '4px',
-              display: 'inline-flex'
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center'
             }}
             title="Close"
           >

@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef, useEffect } from 'react';
+import React, { useState, useMemo, useRef, useEffect, memo } from 'react';
 import {
   ChevronRight,
   ChevronDown,
@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { detectLanguageFromName, getLanguageMeta } from '../../utils/editorLanguages';
 
-const FileBadge = ({ filename }) => {
+const FileBadge = memo(({ filename }) => {
   const lang = getLanguageMeta(detectLanguageFromName(filename));
   return (
     <span
@@ -25,7 +25,137 @@ const FileBadge = ({ filename }) => {
       {lang.short}
     </span>
   );
-};
+});
+
+// A single tree row — memoized so explorer re-renders don't remake every row.
+const TreeRow = memo(({
+  node,
+  depth,
+  isFolder,
+  isExpanded,
+  isSelected,
+  isDirty,
+  isRenaming,
+  renameValue,
+  onToggleFolder,
+  onSelectFile,
+  onStartCreate,
+  onStartRename,
+  onSetDeletingNode,
+  onSubmitRename,
+  setRenamingPath,
+  setRenameValue,
+  setSelectedFolder,
+  setContextMenu,
+  setErrorMsg,
+  errorMsg,
+  isMobile,
+}) => {
+  const renameInputRef = useRef(null);
+
+  return (
+    <div key={node.path}>
+      <div
+        className={`ide-tree-row ${isSelected ? 'active' : ''} ${isMobile ? 'ide-tree-row-mobile' : ''}`}
+        style={{ paddingLeft: `${8 + depth * 14}px` }}
+        onContextMenu={(e) => {
+          if (!isMobile) {
+            e.preventDefault();
+            e.stopPropagation();
+            setContextMenu({ x: e.clientX, y: e.clientY, node });
+          }
+        }}
+        onClick={() => {
+          if (isRenaming) return;
+          if (isFolder) {
+            onToggleFolder(node.path);
+          } else {
+            setSelectedFolder(node.parentPath || '');
+            onSelectFile(node.path);
+          }
+        }}
+        title={node.path}
+      >
+        <span className="ide-tree-caret">
+          {isFolder ? (isExpanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />) : null}
+        </span>
+
+        {isFolder ? (
+          isExpanded ? (
+            <FolderOpen size={14} className="ide-folder-icon" />
+          ) : (
+            <Folder size={14} className="ide-folder-icon" />
+          )
+        ) : (
+          <FileBadge filename={node.name} />
+        )}
+
+        {isRenaming ? (
+          <input
+            ref={renameInputRef}
+            type="text"
+            className="ide-tree-input"
+            value={renameValue}
+            onClick={(e) => e.stopPropagation()}
+            onChange={(e) => {
+              setRenameValue(e.target.value);
+              if (errorMsg) setErrorMsg('');
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                onSubmitRename(node);
+              } else if (e.key === 'Escape') {
+                setRenamingPath(null);
+                setErrorMsg('');
+              }
+            }}
+            onBlur={() => onSubmitRename(node)}
+          />
+        ) : (
+          <>
+            <span className="ide-tree-label">{node.name}</span>
+            {isDirty && <span className="ide-dirty-dot" title="Unsaved changes" />}
+            {/* Tap-friendly inline action buttons — always visible (no hover dependency) */}
+            <div className="ide-tree-actions">
+              {isFolder && (
+                <>
+                  <button
+                    type="button"
+                    className="ide-icon-btn"
+                    title="New File in Folder"
+                    onClick={(e) => { e.stopPropagation(); onStartCreate('file', node.path); }}
+                  >
+                    <FilePlus size={13} />
+                  </button>
+                  <button
+                    type="button"
+                    className="ide-icon-btn"
+                    title="New Folder in Folder"
+                    onClick={(e) => { e.stopPropagation(); onStartCreate('folder', node.path); }}
+                  >
+                    <FolderPlus size={13} />
+                  </button>
+                </>
+              )}
+              <button type="button" className="ide-icon-btn" title="Rename" onClick={(e) => { e.stopPropagation(); onStartRename(node); }}>
+                <Pencil size={12} />
+              </button>
+              <button
+                type="button"
+                className="ide-icon-btn danger"
+                title="Delete"
+                onClick={(e) => { e.stopPropagation(); onSetDeletingNode(node); }}
+              >
+                <Trash2 size={12} />
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+});
 
 const FileExplorer = ({
   nodes,
@@ -36,7 +166,8 @@ const FileExplorer = ({
   onRenameNode,
   onDeleteNode,
   onRefresh,
-  isRefreshing
+  isRefreshing,
+  isMobile = false
 }) => {
   const [expandedFolders, setExpandedFolders] = useState(() => new Set(['src', 'examples']));
   const [selectedFolder, setSelectedFolder] = useState('');
@@ -46,7 +177,7 @@ const FileExplorer = ({
   const [renameValue, setRenameValue] = useState('');
   const [deletingNode, setDeletingNode] = useState(null);
   const [errorMsg, setErrorMsg] = useState('');
-  const [contextMenu, setContextMenu] = useState(null); // { x, y, node }
+  const [contextMenu, setContextMenu] = useState(null); // { x, y, node } — desktop only
 
   const createInputRef = useRef(null);
   const renameInputRef = useRef(null);
@@ -70,7 +201,9 @@ const FileExplorer = ({
     }
   }, [renamingPath]);
 
+  // Close context menu on outside click (desktop only; mobile uses inline buttons)
   useEffect(() => {
+    if (!contextMenu) return;
     const closeMenu = () => setContextMenu(null);
     window.addEventListener('click', closeMenu);
     window.addEventListener('blur', closeMenu);
@@ -78,7 +211,7 @@ const FileExplorer = ({
       window.removeEventListener('click', closeMenu);
       window.removeEventListener('blur', closeMenu);
     };
-  }, []);
+  }, [contextMenu]);
 
   const childrenMap = useMemo(() => {
     const map = new Map();
@@ -210,6 +343,8 @@ const FileExplorer = ({
   const handleContextMenu = (e, node) => {
     e.preventDefault();
     e.stopPropagation();
+    // Desktop only: context menu. On mobile, inline action buttons are always visible.
+    if (isMobile) return;
     setContextMenu({ x: e.clientX, y: e.clientY, node });
   };
 
@@ -280,101 +415,30 @@ const FileExplorer = ({
           const isRenaming = renamingPath === node.path;
 
           return (
-            <div key={node.path}>
-              <div
-                className={`ide-tree-row ${isSelected ? 'active' : ''}`}
-                style={{ paddingLeft: `${8 + depth * 14}px` }}
-                onClick={() => {
-                  if (isRenaming) return;
-                  if (isFolder) {
-                    toggleFolder(node.path);
-                  } else {
-                    setSelectedFolder(node.parentPath || '');
-                    onSelectFile(node.path);
-                  }
-                }}
-                onContextMenu={(e) => handleContextMenu(e, node)}
-                title={node.path}
-              >
-                <span className="ide-tree-caret">
-                  {isFolder ? (isExpanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />) : null}
-                </span>
-
-                {isFolder ? (
-                  isExpanded ? (
-                    <FolderOpen size={14} className="ide-folder-icon" />
-                  ) : (
-                    <Folder size={14} className="ide-folder-icon" />
-                  )
-                ) : (
-                  <FileBadge filename={node.name} />
-                )}
-
-                {isRenaming ? (
-                  <input
-                    ref={renameInputRef}
-                    type="text"
-                    className="ide-tree-input"
-                    value={renameValue}
-                    onClick={(e) => e.stopPropagation()}
-                    onChange={(e) => {
-                      setRenameValue(e.target.value);
-                      if (errorMsg) setErrorMsg('');
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        submitRename(node);
-                      } else if (e.key === 'Escape') {
-                        setRenamingPath(null);
-                        setErrorMsg('');
-                      }
-                    }}
-                    onBlur={() => submitRename(node)}
-                  />
-                ) : (
-                  <>
-                    <span className="ide-tree-label">{node.name}</span>
-                    {isDirty && <span className="ide-dirty-dot" title="Unsaved changes" />}
-                    <div className="ide-tree-actions" onClick={(e) => e.stopPropagation()}>
-                      {isFolder && (
-                        <>
-                          <button
-                            type="button"
-                            className="ide-icon-btn"
-                            title="New File in Folder"
-                            onClick={() => startCreate('file', node.path)}
-                          >
-                            <FilePlus size={13} />
-                          </button>
-                          <button
-                            type="button"
-                            className="ide-icon-btn"
-                            title="New Folder in Folder"
-                            onClick={() => startCreate('folder', node.path)}
-                          >
-                            <FolderPlus size={13} />
-                          </button>
-                        </>
-                      )}
-                      <button type="button" className="ide-icon-btn" title="Rename" onClick={() => startRename(node)}>
-                        <Pencil size={12} />
-                      </button>
-                      <button
-                        type="button"
-                        className="ide-icon-btn danger"
-                        title="Delete"
-                        onClick={() => setDeletingNode(node)}
-                      >
-                        <Trash2 size={12} />
-                      </button>
-                    </div>
-                  </>
-                )}
-              </div>
-
-              {isFolder && isExpanded && renderNodes(node.path, depth + 1)}
-            </div>
+            <TreeRow
+              key={node.path}
+              node={node}
+              depth={depth}
+              isFolder={isFolder}
+              isExpanded={isExpanded}
+              isSelected={isSelected}
+              isDirty={isDirty}
+              isRenaming={isRenaming}
+              renameValue={renameValue}
+              onToggleFolder={toggleFolder}
+              onSelectFile={onSelectFile}
+              onStartCreate={startCreate}
+              onStartRename={startRename}
+              onSetDeletingNode={setDeletingNode}
+              onSubmitRename={submitRename}
+              setRenamingPath={setRenamingPath}
+              setRenameValue={setRenameValue}
+              setSelectedFolder={setSelectedFolder}
+              setContextMenu={setContextMenu}
+              setErrorMsg={setErrorMsg}
+              errorMsg={errorMsg}
+              isMobile={isMobile}
+            />
           );
         })}
       </>
@@ -454,7 +518,8 @@ const FileExplorer = ({
         </div>
       )}
 
-      {contextMenu && (
+      {/* Desktop-only context menu. On mobile, inline tree actions are always visible (tap-friendly). */}
+      {!isMobile && contextMenu && (
         <div
           className="ide-context-menu"
           style={{ top: contextMenu.y, left: contextMenu.x }}

@@ -47,6 +47,31 @@ const FindPartners = () => {
 
   const { getChatKeyFor, openChat } = useChat();
 
+  const findPartnersStyles = `
+    .findpartners-mobile-pad { padding: 20px 16px !important; }
+    .findpartners-h1 { font-size: 1.75rem !important; }
+    .findpartners-projects-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    @media (min-width: 768px) {
+      .findpartners-mobile-pad { padding: 40px 20px !important; }
+      .findpartners-h1 { font-size: 2.5rem !important; }
+      .findpartners-projects-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 20px;
+      }
+    }
+
+    @media (min-width: 1024px) {
+      .findpartners-projects-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+  `;
+
   const chatKeyFor = (developer) => getChatKeyFor(developer);
 
   const fetchDevelopers = async () => {
@@ -106,11 +131,13 @@ const FindPartners = () => {
   };
 
   return (
-    <div className="container" style={{ padding: '40px 20px' }}>
-      <div style={{ marginBottom: '40px' }}>
-        <h1 style={{ fontSize: '2.5rem', fontWeight: 800 }}>
-          Find <span className="gradient-text">Partners</span>
-        </h1>
+    <>
+      <style>{findPartnersStyles}</style>
+      <div className="container findpartners-mobile-pad" style={{ padding: '40px 20px' }}>
+        <div style={{ marginBottom: '40px' }}>
+          <h1 style={{ fontSize: '2.5rem', fontWeight: 800 }} className="findpartners-h1">
+            Find <span className="gradient-text">Partners</span>
+          </h1>
         <p style={{ color: 'hsl(var(--muted))', marginTop: '4px' }}>
           Connect with talented developers whose skills complement your project requirements.
         </p>
@@ -133,7 +160,7 @@ const FindPartners = () => {
           No developers found matching your criteria. Try refining your filters!
         </div>
       ) : (
-        <div className="grid">
+        <div className="grid findpartners-projects-grid">
           {developers.map((dev) => (
             <Card
               key={dev.id || dev._id}
@@ -160,6 +187,7 @@ const FindPartners = () => {
         );
       })}
     </div>
+    </>
   );
 };
 

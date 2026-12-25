@@ -21,7 +21,7 @@ const PANEL_TABS = [
   { id: 'tests', label: 'Test Results', icon: CheckCircle2 }
 ];
 
-const BottomPanel = ({ open, onClose, activeFile, onTogglePanel }) => {
+const BottomPanel = ({ open, onClose, activeFile, onTogglePanel, isMobile = false }) => {
   const [activeTab, setActiveTab] = useState('terminal');
   const [terminalLines, setTerminalLines] = useState([
     { id: '1', text: 'DevSync Terminal — ready', type: 'system', ts: Date.now() },
@@ -147,7 +147,7 @@ const BottomPanel = ({ open, onClose, activeFile, onTogglePanel }) => {
   if (!open) return null;
 
   return (
-    <section className="ide-bottom-panel">
+    <section className={`ide-bottom-panel ${isMobile ? 'ide-bottom-panel-mobile' : ''}`}>
       <div className="ide-panel-header">
         <div className="ide-panel-drag-handle" title="Drag to resize" />
         <div className="ide-panel-tabs">

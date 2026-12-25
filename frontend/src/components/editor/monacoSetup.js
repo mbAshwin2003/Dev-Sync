@@ -36,4 +36,4 @@ export const initMonaco = () => {
   return monaco;
 };
 
-export { monaco };
+export { monaco, loader };
