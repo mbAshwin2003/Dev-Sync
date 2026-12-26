@@ -23,13 +23,18 @@ const Navbar = () => {
   const { totalUnreadCount } = useChat();
   const [notifOpen, setNotifOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const notifRef = useRef(null);
+  const profileRef = useRef(null);
   const location = useLocation();
 
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (notifRef.current && !notifRef.current.contains(e.target)) {
         setNotifOpen(false);
+      }
+      if (profileRef.current && !profileRef.current.contains(e.target)) {
+        setProfileOpen(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -232,16 +237,43 @@ const Navbar = () => {
           </button>
 
           {user ? (
-            <div className="user-profile">
-              <img
-                src={user.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=80&h=80&q=80'}
-                alt={user.name}
-                className="user-avatar"
-              />
-              <button onClick={logout} className="glow-btn logout-btn">
-                <LogOut size={14} />
-                Logout
+            <div ref={profileRef} className="profile-dropdown-container">
+              <button
+                type="button"
+                className="profile-avatar-btn"
+                onClick={() => setProfileOpen((prev) => !prev)}
+                aria-label="Profile menu"
+              >
+                <img
+                  src={user.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=80&h=80&q=80'}
+                  alt={user.name}
+                  className="profile-avatar-img"
+                />
               </button>
+
+              {profileOpen && (
+                <div className="profile-dropdown-menu">
+                  <Link
+                    to="/profile"
+                    onClick={() => setProfileOpen(false)}
+                    className="profile-dropdown-item"
+                  >
+                    <UserIcon size={16} style={{ color: 'hsl(var(--foreground))' }} />
+                    Profile
+                  </Link>
+                  <button
+                    type="button"
+                    className="profile-dropdown-item danger"
+                    onClick={() => {
+                      setProfileOpen(false);
+                      logout();
+                    }}
+                  >
+                    <LogOut size={16} />
+                    Logout
+                  </button>
+                </div>
+              )}
             </div>
           ) : (
             <Link to="/signin" className="glow-btn signin-link">
