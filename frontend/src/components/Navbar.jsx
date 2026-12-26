@@ -56,7 +56,7 @@ const Navbar = () => {
           <img
             src="/logo.png"
             alt="DevSync"
-            style={{ height: '32px', width: 'auto', display: 'block' }}
+            style={{ height: '95px', width: 'auto', display: 'block' }}
           />
         </Link>
 
