@@ -47,9 +47,11 @@ const Navbar = () => {
     <nav className="navbar">
       <div className="container navbar-container">
         <Link to="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '8px', marginRight: 'auto' }}>
-          <span className="gradient-text" style={{ fontSize: '1.5rem', fontWeight: 800, fontFamily: 'var(--font-mono)' }}>
-            DevSync
-          </span>
+          <img
+            src="/logo.png"
+            alt="DevSync"
+            style={{ height: '32px', width: 'auto', display: 'block' }}
+          />
         </Link>
 
         {/* Desktop: nav links stay visible; Mobile: hidden, hamburger shown */}
