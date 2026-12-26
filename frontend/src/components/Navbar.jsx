@@ -42,22 +42,8 @@ const Navbar = () => {
   return (
     <nav className="navbar">
       <div className="container navbar-container">
-        <Link
-          to="/"
-          style={{
-            textDecoration: 'none',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            marginRight: 'auto',
-            cursor: 'pointer',
-          }}
-        >
-          <img
-            src="/logo.png"
-            alt="DevSync"
-            style={{ height: '95px', width: 'auto', display: 'block' }}
-          />
+        <Link to="/" className="navbar-logo-link">
+          <img src="/logo.png" alt="DevSync" className="navbar-logo-img" />
         </Link>
 
         {/* Desktop: nav links stay visible; Mobile: hidden, hamburger shown */}
@@ -65,36 +51,22 @@ const Navbar = () => {
           <ul className={`nav-links hide-on-mobile`}>
             <li>
               <Link to="/" className={`nav-link ${isActive('/') ? 'active' : ''}`}>
-                <Briefcase size={16} style={{ marginRight: '6px', verticalAlign: 'middle' }} />
+                <Briefcase size={16} className="nav-link-icon" />
                 Projects
               </Link>
             </li>
             <li>
               <Link to="/partners" className={`nav-link ${isActive('/partners') ? 'active' : ''}`}>
-                <Users size={16} style={{ marginRight: '6px', verticalAlign: 'middle' }} />
+                <Users size={16} className="nav-link-icon" />
                 Find Partners
               </Link>
             </li>
             <li>
-              <Link to="/chats" className={`nav-link ${isActive('/chats') ? 'active' : ''}`} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+              <Link to="/chats" className={`nav-link ${isActive('/chats') ? 'active' : ''} nav-link-flex`}>
                 <MessageSquare size={16} />
                 Chats
                 {totalUnreadCount > 0 && (
-                  <span
-                    style={{
-                      minWidth: '18px',
-                      height: '18px',
-                      padding: '0 5px',
-                      borderRadius: '999px',
-                      background: 'linear-gradient(135deg, hsl(var(--primary)), hsl(var(--secondary)))',
-                      color: '#fff',
-                      fontSize: '0.68rem',
-                      fontWeight: 700,
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center'
-                    }}
-                  >
+                  <span className="nav-badge">
                     {totalUnreadCount > 9 ? '9+' : totalUnreadCount}
                   </span>
                 )}
@@ -102,30 +74,16 @@ const Navbar = () => {
             </li>
             <li>
               <Link to="/editor" className={`nav-link ${isActive('/editor') ? 'active' : ''}`}>
-                <Code2 size={16} style={{ marginRight: '6px', verticalAlign: 'middle' }} />
+                <Code2 size={16} className="nav-link-icon" />
                 Code Editor
               </Link>
             </li>
             <li>
-              <Link to="/notifications" className={`nav-link ${isActive('/notifications') ? 'active' : ''}`} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+              <Link to="/notifications" className={`nav-link ${isActive('/notifications') ? 'active' : ''} nav-link-flex`}>
                 <Bell size={16} />
                 Notifications
                 {unreadCount > 0 && (
-                  <span
-                    style={{
-                      minWidth: '18px',
-                      height: '18px',
-                      padding: '0 5px',
-                      borderRadius: '999px',
-                      background: 'linear-gradient(135deg, hsl(var(--primary)), hsl(var(--secondary)))',
-                      color: '#fff',
-                      fontSize: '0.68rem',
-                      fontWeight: 700,
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center'
-                    }}
-                  >
+                  <span className="nav-badge">
                     {unreadCount > 9 ? '9+' : unreadCount}
                   </span>
                 )}
@@ -133,98 +91,46 @@ const Navbar = () => {
             </li>
             <li>
               <Link to="/profile" className={`nav-link ${isActive('/profile') ? 'active' : ''}`}>
-                <UserIcon size={16} style={{ marginRight: '6px', verticalAlign: 'middle' }} />
+                <UserIcon size={16} className="nav-link-icon" />
                 Profile
               </Link>
             </li>
           </ul>
         )}
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+        <div className="navbar-actions">
           {user && (
-            <div ref={notifRef} style={{ position: 'relative' }}>
+            <div ref={notifRef} className="notif-btn">
               <button
                 type="button"
                 onClick={() => setNotifOpen((prev) => !prev)}
                 className="theme-btn"
                 aria-label="Notifications"
-                style={{ position: 'relative', minHeight: '44px', minWidth: '44px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
               >
                 <Bell size={18} />
                 {unreadCount > 0 && (
-                  <span
-                    style={{
-                      position: 'absolute',
-                      top: '-5px',
-                      right: '-5px',
-                      minWidth: '18px',
-                      height: '18px',
-                      padding: '0 4px',
-                      borderRadius: '999px',
-                      background: 'linear-gradient(135deg, hsl(var(--primary)), hsl(var(--secondary)))',
-                      color: '#fff',
-                      fontSize: '0.68rem',
-                      fontWeight: 700,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      boxShadow: '0 0 8px hsl(var(--primary) / 0.5)'
-                    }}
-                  >
+                  <span className="notif-badge">
                     {unreadCount > 9 ? '9+' : unreadCount}
                   </span>
                 )}
               </button>
 
               {notifOpen && (
-                <div
-                  className="notifications-dropdown glass-panel"
-                  style={{
-                    position: 'absolute',
-                    top: 'calc(100% + 10px)',
-                    right: 0,
-                    width: '340px',
-                    maxHeight: '420px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    zIndex: 1100,
-                    overflow: 'hidden',
-                    background: 'hsl(var(--card))',
-                    border: '1px solid hsl(var(--card-border))'
-                  }}
-                >
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      padding: '12px 14px',
-                      borderBottom: '1px solid hsl(var(--card-border))'
-                    }}
-                  >
+                <div className="notifications-dropdown glass-panel">
+                  <div className="notif-dropdown-content">
                     <span style={{ fontWeight: 700, fontSize: '0.9rem' }}>Notifications</span>
                     {unreadCount > 0 && (
                       <button
                         type="button"
                         onClick={markAllRead}
-                        style={{
-                          background: 'transparent',
-                          border: 'none',
-                          color: 'hsl(var(--primary))',
-                          fontSize: '0.75rem',
-                          fontWeight: 600,
-                          cursor: 'pointer',
-                          minHeight: '44px',
-                          minWidth: '44px',
-                          padding: '0 12px'
-                        }}
+                        className="mark-all-read-btn"
                       >
                         Mark all read
                       </button>
                     )}
                   </div>
 
-                  <div style={{ overflowY: 'auto', maxHeight: '360px' }}>
+                  <div className="notif-list-scroll">
                     {notifications.length === 0 ? (
                       <div style={{ padding: '28px 16px', textAlign: 'center', color: 'hsl(var(--muted))', fontSize: '0.85rem' }}>
                         No notifications yet. Join requests will appear here.
@@ -233,20 +139,16 @@ const Navbar = () => {
                       notifications.map((notif) => (
                         <div
                           key={notif._id}
-                          style={{
-                            padding: '12px 14px',
-                            borderBottom: '1px solid hsl(var(--card-border) / 0.6)',
-                            background: notif.read ? 'transparent' : 'hsl(var(--primary) / 0.08)'
-                          }}
+                          className={`notif-item ${!notif.read ? 'unread' : ''}`}
                         >
                           <div style={{ display: 'flex', gap: '10px', alignItems: 'flex-start' }}>
                             <img
                               src={notif.senderAvatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=80&h=80&q=80'}
                               alt={notif.senderName}
-                              style={{ width: '30px', height: '30px', borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }}
+                              className="notif-avatar-img"
                             />
                             <div style={{ flex: 1, minWidth: 0 }}>
-                              <p style={{ fontSize: '0.82rem', lineHeight: 1.4 }}>
+                              <p className="notif-text">
                                 {notif.type === 'join_request' && (
                                   <>
                                     <strong>{notif.senderName}</strong> requested to join <strong>{notif.projectTitle}</strong>
@@ -265,19 +167,17 @@ const Navbar = () => {
                               </p>
 
                               {notif.type === 'join_request' && notif.status === 'pending' && (
-                                <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
+                                <div className="notif-actions">
                                   <button
                                     type="button"
-                                    className="glow-btn"
-                                    style={{ padding: '4px 10px', fontSize: '0.75rem', minHeight: '36px' }}
+                                    className="glow-btn accept-btn"
                                     onClick={() => respondToRequest(notif._id, 'accept')}
                                   >
                                     <Check size={12} /> Accept
                                   </button>
                                   <button
                                     type="button"
-                                    className="theme-btn"
-                                    style={{ padding: '4px 10px', fontSize: '0.75rem', gap: '4px', minHeight: '36px' }}
+                                    className="theme-btn decline-btn"
                                     onClick={() => respondToRequest(notif._id, 'decline')}
                                   >
                                     <X size={12} /> Decline
@@ -287,14 +187,7 @@ const Navbar = () => {
 
                               {notif.type === 'join_request' && notif.status !== 'pending' && (
                                 <span
-                                  style={{
-                                    display: 'inline-block',
-                                    marginTop: '6px',
-                                    fontSize: '0.72rem',
-                                    fontWeight: 600,
-                                    color: notif.status === 'accepted' ? 'hsl(var(--success))' : 'hsl(var(--muted))',
-                                    textTransform: 'capitalize'
-                                  }}
+                                  className={`notif-status ${notif.status}`}
                                 >
                                   {notif.status}
                                 </span>
@@ -304,14 +197,7 @@ const Navbar = () => {
                                 <Link
                                   to={`/editor/${notif.projectId}`}
                                   onClick={() => setNotifOpen(false)}
-                                  style={{
-                                    display: 'inline-block',
-                                    marginTop: '6px',
-                                    fontSize: '0.75rem',
-                                    fontWeight: 600,
-                                    color: 'hsl(var(--secondary))',
-                                    textDecoration: 'none'
-                                  }}
+                                  className="notif-open-link"
                                 >
                                   Open Project in Editor →
                                 </Link>
@@ -326,17 +212,7 @@ const Navbar = () => {
                   <Link
                     to="/notifications"
                     onClick={() => setNotifOpen(false)}
-                    style={{
-                      display: 'block',
-                      textAlign: 'center',
-                      padding: '10px 14px',
-                      borderTop: '1px solid hsl(var(--card-border))',
-                      fontSize: '0.8rem',
-                      fontWeight: 600,
-                      color: 'hsl(var(--primary))',
-                      textDecoration: 'none',
-                      minHeight: '44px'
-                    }}
+                    className="notif-open-link"
                   >
                     Open Notification Center →
                   </Link>
@@ -348,28 +224,27 @@ const Navbar = () => {
           {/* Mobile hamburger: shown only on mobile */}
           <button
             type="button"
-            className="theme-btn show-on-mobile"
+            className="theme-btn show-on-mobile hamburger-btn"
             onClick={() => setDrawerOpen(true)}
             aria-label="Open navigation menu"
-            style={{ minHeight: '44px', minWidth: '44px' }}
           >
             <Menu size={20} />
           </button>
 
           {user ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <div className="user-profile">
               <img
                 src={user.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=80&h=80&q=80'}
                 alt={user.name}
-                style={{ width: '32px', height: '32px', borderRadius: '50%', objectFit: 'cover', border: '1px solid hsl(var(--primary))' }}
+                className="user-avatar"
               />
-              <button onClick={logout} className="glow-btn" style={{ padding: '8px 12px', fontSize: '0.85rem', minHeight: '44px' }}>
+              <button onClick={logout} className="glow-btn logout-btn">
                 <LogOut size={14} />
                 Logout
               </button>
             </div>
           ) : (
-            <Link to="/signin" className="glow-btn" style={{ padding: '8px 16px', fontSize: '0.85rem', minHeight: '44px' }}>
+            <Link to="/signin" className="glow-btn signin-link">
               Sign In
             </Link>
           )}
