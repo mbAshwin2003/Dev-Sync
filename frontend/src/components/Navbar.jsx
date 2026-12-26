@@ -1,13 +1,10 @@
 import { useState, useRef, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { useTheme } from '../context/ThemeContext';
 import { useNotifications } from '../context/NotificationContext';
 import { useChat } from '../context/ChatContext';
 import MobileNavDropdown from './MobileNavDropdown';
 import {
-  Sun,
-  Moon,
   LogOut,
   Users,
   Briefcase,
@@ -22,7 +19,6 @@ import {
 
 const Navbar = () => {
   const { user, logout } = useAuth();
-  const { theme, toggleTheme } = useTheme();
   const { notifications, unreadCount, respondToRequest, markAllRead } = useNotifications();
   const { totalUnreadCount } = useChat();
   const [notifOpen, setNotifOpen] = useState(false);
@@ -50,7 +46,7 @@ const Navbar = () => {
           <img
             src="/logo.png"
             alt="DevSync"
-            style={{ height: '32px', width: 'auto', display: 'block' }}
+            style={{ height: '95px', width: 'auto', display: 'block' }}
           />
         </Link>
 
@@ -338,10 +334,6 @@ const Navbar = () => {
               )}
             </div>
           )}
-
-          <button onClick={toggleTheme} className="theme-btn" aria-label="Toggle theme" style={{ minHeight: '44px', minWidth: '44px' }}>
-            {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
-          </button>
 
           {/* Mobile hamburger: shown only on mobile */}
           <button
