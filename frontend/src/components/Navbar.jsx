@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useNotifications } from '../context/NotificationContext';
 import { useChat } from '../context/ChatContext';
-import MobileNavDrawer from './MobileNavDrawer';
+import MobileNavDropdown from './MobileNavDropdown';
 import {
   Sun,
   Moon,
@@ -46,7 +46,7 @@ const Navbar = () => {
   return (
     <nav className="navbar">
       <div className="container navbar-container">
-        <Link to="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <Link to="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '8px', marginRight: 'auto' }}>
           <span className="gradient-text" style={{ fontSize: '1.5rem', fontWeight: 800, fontFamily: 'var(--font-mono)' }}>
             DevSync
           </span>
@@ -371,7 +371,7 @@ const Navbar = () => {
           )}
         </div>
 
-        <MobileNavDrawer isOpen={drawerOpen} onClose={() => setDrawerOpen(false)} />
+        <MobileNavDropdown isOpen={drawerOpen} onClose={() => setDrawerOpen(false)} />
       </div>
     </nav>
   );

@@ -399,7 +399,7 @@ a,
 
 /* Show on mobile (hidden on desktop) */
 .show-on-mobile {
-  display: none !important;
+  display: flex !important;
 }
 
 /* Stack on mobile (column on mobile, row on desktop) */
@@ -425,7 +425,7 @@ a,
 /* Desktop overrides (min-width = mobile-first) */
 @media (min-width: 768px) {
   .hide-on-mobile {
-    display: block !important;
+    display: flex !important;
   }
 
   .show-on-mobile {
@@ -633,6 +633,199 @@ a,
   background: hsl(var(--card-border));
 }
 
+/* ==========================================================================
+   Mobile navigation dropdown (replaces drawer on small screens)
+   ========================================================================== */
+.mobile-dropdown-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(4px);
+  z-index: 1100;
+  animation: mobile-dropdown-backdrop-fade-in 0.22s ease forwards;
+}
+
+.mobile-dropdown {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  max-height: 100vh;
+  background: hsl(var(--card));
+  border-bottom: 1px solid hsl(var(--card-border));
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.35);
+  z-index: 1150;
+  display: flex;
+  flex-direction: column;
+  animation: mobile-dropdown-slide-down 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@media (min-width: 768px) {
+  .mobile-dropdown {
+    display: none !important;
+  }
+  .mobile-dropdown-backdrop {
+    display: none !important;
+  }
+}
+
+.mobile-dropdown-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  border-bottom: 1px solid hsl(var(--card-border));
+}
+
+.mobile-dropdown-close {
+  background: transparent;
+  border: none;
+  color: hsl(var(--foreground));
+  cursor: pointer;
+  padding: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-target);
+  min-width: var(--touch-target);
+  border-radius: 8px;
+}
+
+.mobile-dropdown-close:hover {
+  background: hsl(var(--card-border));
+}
+
+.mobile-dropdown-nav {
+  padding: 20px;
+  flex: 1;
+}
+
+.mobile-dropdown-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mobile-dropdown-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  color: hsl(var(--foreground));
+  text-decoration: none;
+  font-weight: 500;
+  font-size: 0.95rem;
+  min-height: var(--touch-target);
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.mobile-dropdown-link:hover,
+.mobile-dropdown-link.active {
+  color: hsl(var(--primary));
+  background: hsl(var(--primary) / 0.08);
+}
+
+.mobile-dropdown-divider {
+  height: 1px;
+  background: hsl(var(--card-border));
+  margin: 16px 0;
+}
+
+.mobile-dropdown-user-section {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  border-top: 1px solid hsl(var(--card-border));
+}
+
+.mobile-dropdown-user-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.mobile-dropdown-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid hsl(var(--primary));
+  flex-shrink: 0;
+}
+
+.mobile-dropdown-user-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.mobile-dropdown-user-name {
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: hsl(var(--foreground));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mobile-dropdown-user-email {
+  font-size: 0.8rem;
+  color: hsl(var(--muted));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mobile-dropdown-logout {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: white;
+  background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--secondary)) 100%);
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  min-height: var(--touch-target);
+  transition: box-shadow 0.2s ease, transform 0.1s ease;
+}
+
+.mobile-dropdown-logout:hover {
+  box-shadow: 0 0 15px hsl(var(--primary) / 0.5);
+  transform: translateY(-1px);
+}
+
+.mobile-dropdown-actions {
+  padding: 16px 20px 24px;
+  display: flex;
+  gap: 12px;
+}
+
+.mobile-dropdown-theme-btn {
+  background: transparent;
+  border: 1px solid hsl(var(--card-border));
+  color: hsl(var(--foreground));
+  border-radius: 10px;
+  padding: 10px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-target);
+  min-width: var(--touch-target);
+  transition: background 0.2s ease;
+}
+
+.mobile-dropdown-theme-btn:hover {
+  background: hsl(var(--card-border));
+}
+
 /* Notifications dropdown: avoid overflowing screen edges on mobile */
 .notifications-dropdown {
   position: absolute;
@@ -668,6 +861,27 @@ a,
 }
 
 @keyframes mobile-drawer-backdrop-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Dropdown animations */
+@keyframes mobile-dropdown-slide-down {
+  from {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes mobile-dropdown-backdrop-fade-in {
   from {
     opacity: 0;
   }
