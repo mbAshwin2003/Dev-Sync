@@ -42,11 +42,21 @@ const Navbar = () => {
   return (
     <nav className="navbar">
       <div className="container navbar-container">
-        <Link to="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '8px', marginRight: 'auto' }}>
+        <Link
+          to="/"
+          style={{
+            textDecoration: 'none',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            marginRight: 'auto',
+            cursor: 'pointer',
+          }}
+        >
           <img
             src="/logo.png"
             alt="DevSync"
-            style={{ height: '95px', width: 'auto', display: 'block' }}
+            style={{ height: '32px', width: 'auto', display: 'block' }}
           />
         </Link>
 
