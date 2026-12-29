@@ -132,6 +132,14 @@ const Card = memo(({ type, data, onAction, isOwner = false, isMember = false, ha
               <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>{data.owner?.name || 'Unknown'}</span>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Link
+                to={`/projects/${data._id}/github`}
+                className="theme-btn"
+                style={{ padding: '6px 10px', fontSize: '0.8rem', textDecoration: 'none', gap: '5px' }}
+                title="Open GitHub Dashboard, PRs & Issues"
+              >
+                <Github size={14} />
+              </Link>
               {isOwner || isMember ? (
                 <Link
                   to={`/editor/${data._id}`}

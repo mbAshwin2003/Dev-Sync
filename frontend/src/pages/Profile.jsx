@@ -1,12 +1,27 @@
 import React, { useState, useEffect } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Navigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import GitHubConnectCard from '../components/github/GitHubConnectCard';
 import { Mail, Github, Linkedin, Save, Edit, CheckCircle } from 'lucide-react';
 
 const Profile = () => {
   const { user, updateProfile } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [isEditMode, setIsEditMode] = useState(false);
   const [error, setError] = useState('');
+  const [ghNotice, setGhNotice] = useState('');
+
+  useEffect(() => {
+    const ghState = searchParams.get('github');
+    const msg = searchParams.get('message');
+    if (ghState === 'connected') {
+      setGhNotice('GitHub account connected successfully!');
+      setSearchParams({}, { replace: true });
+    } else if (ghState === 'error') {
+      setError(msg || 'GitHub OAuth connection failed.');
+      setSearchParams({}, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
 
   const profileStyles = `
     .profile-mobile-pad { padding: 20px 16px !important; }
@@ -263,6 +278,16 @@ const Profile = () => {
                   <span style={{ color: 'hsl(var(--muted))', fontSize: '0.9rem' }}>No LinkedIn linked</span>
                 )}
               </div>
+            </div>
+
+            <div style={{ borderTop: '1px solid hsl(var(--card-border))', paddingTop: '32px', marginTop: '32px' }}>
+              <h3 style={{ fontSize: '1.25rem', fontWeight: 600, marginBottom: '12px' }}>Connected Accounts</h3>
+              {ghNotice && (
+                <div style={{ padding: '10px 14px', marginBottom: '14px', borderRadius: '8px', background: 'hsl(var(--success) / 0.14)', color: 'hsl(var(--success))', border: '1px solid hsl(var(--success) / 0.35)', fontSize: '0.85rem' }}>
+                  {ghNotice}
+                </div>
+              )}
+              <GitHubConnectCard returnTo="/profile" />
             </div>
           </div>
         )}

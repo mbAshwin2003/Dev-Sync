@@ -76,3 +76,57 @@ DevSync supports Single Sign-On with Google using Google Identity Services:
    - `frontend/.env` as `VITE_GOOGLE_CLIENT_ID`
 6. *(Optional)* If testing without Google credentials, click the **"Continue with Google"** button on the Sign-In page to use the built-in **Demo Google Account** mode.
 
+
+## GitHub Integration (OAuth 2.0, Repos, PRs, Issues & Webhooks)
+
+DevSync integrates with the real GitHub REST API for repository linking, commit history, pull requests, Kanban task ↔ GitHub Issue synchronization, and HMAC-SHA256 verified webhooks pushed live over Socket.io.
+
+### 1. Create a GitHub OAuth App
+1. Go to **GitHub → Settings → Developer settings → OAuth Apps → New OAuth App**.
+2. Set:
+   - **Homepage URL**: `http://localhost:5173` (or your deployed frontend URL)
+   - **Authorization callback URL**: `http://localhost:5000/api/github/callback` (or your deployed backend URL + `/api/github/callback`)
+3. Copy the **Client ID** and generate a **Client Secret**.
+
+### 2. Backend Environment Variables (`backend/.env`)
+```env
+FRONTEND_URL=http://localhost:5173
+GITHUB_CLIENT_ID=your_github_oauth_client_id
+GITHUB_CLIENT_SECRET=your_github_oauth_client_secret
+GITHUB_CALLBACK_URL=http://localhost:5000/api/github/callback
+GITHUB_TOKEN_SECRET=replace_with_a_strong_32_byte_random_secret
+GITHUB_STATE_SECRET=replace_with_another_strong_random_secret
+GITHUB_WEBHOOK_SECRET=replace_with_your_github_webhook_secret
+```
+- Access tokens are encrypted at rest with **AES-256-GCM** (`GITHUB_TOKEN_SECRET`) and are never returned to the frontend.
+- Requested OAuth scopes are minimal: `read:user repo`.
+
+### 3. Configure GitHub Webhooks
+1. On your linked repository, open **Settings → Webhooks → Add webhook**.
+2. Set:
+   - **Payload URL**: `https://<your-backend-domain>/api/github/webhooks`
+   - **Content type**: `application/json`
+   - **Secret**: same value as `GITHUB_WEBHOOK_SECRET`
+3. Select events: **Pushes**, **Pull requests**, and **Issues**.
+4. DevSync verifies `X-Hub-Signature-256` against the raw request body, deduplicates `X-GitHub-Delivery` IDs, updates linked Kanban tasks automatically on issue close/reopen, and broadcasts live updates via Socket.io.
+
+### 4. API Endpoints Summary
+| Method | Endpoint | Description |
+| :--- | :--- | :--- |
+| `GET` | `/api/github/status` | Check OAuth connection status & profile (no token exposed) |
+| `GET` | `/api/github/auth` | Start GitHub OAuth 2.0 flow with signed CSRF `state` |
+| `GET` | `/api/github/callback` | Exchange code, encrypt & store token, redirect back |
+| `DELETE` | `/api/github/disconnect` | Disconnect and remove stored GitHub token |
+| `GET` | `/api/github/repositories` | List accessible public & private repositories |
+| `POST` | `/api/github/connect` | Link a GitHub repository to a DevSync project |
+| `GET` / `DELETE` | `/api/github/projects/:projectId/link` | Get or unlink repository for a project |
+| `GET` | `/api/github/commits/:repoId` | Fetch recent commits & team member annotations |
+| `GET` | `/api/github/pull-requests/:repoId` | Fetch Open / Closed / Merged PRs with branch & reviewer info |
+| `GET` | `/api/github/issues/:repoId` | Fetch GitHub issues (excluding PRs) |
+| `POST` | `/api/github/issues` | Create a GitHub issue (optionally synced to Kanban) |
+| `GET` / `POST` | `/api/github/projects/:projectId/tasks` | List or create native DevSync Kanban tasks |
+| `POST` | `/api/github/projects/:projectId/tasks/import-issue` | Import a GitHub issue as a Kanban task (deduped) |
+| `POST` | `/api/github/projects/:projectId/tasks/:taskId/link-issue` | Link an existing task to a GitHub issue |
+| `PATCH` / `DELETE` | `/api/github/projects/:projectId/tasks/:taskId` | Update/delete task (syncs status back to GitHub issue) |
+| `GET` | `/api/github/projects/:projectId/activity` | Fetch webhook activity feed |
+| `POST` | `/api/github/webhooks` | Receive & verify GitHub webhooks |

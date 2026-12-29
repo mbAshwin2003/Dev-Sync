@@ -1,0 +1,719 @@
+/* DevSync GitHub Integration Dashboard — Dark & Light theme aware */
+
+.gh-page {
+  padding: 32px 24px 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.gh-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.gh-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.84rem;
+  color: hsl(var(--muted));
+  text-decoration: none;
+  margin-bottom: 8px;
+}
+
+.gh-back-link:hover {
+  color: hsl(var(--foreground));
+}
+
+.gh-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+}
+
+.gh-subtitle {
+  color: hsl(var(--muted));
+  font-size: 0.92rem;
+  margin-top: 4px;
+}
+
+.gh-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.gh-toast {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: hsl(var(--success) / 0.14);
+  color: hsl(var(--success));
+  border: 1px solid hsl(var(--success) / 0.35);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.gh-error-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  color: #f87171;
+  font-size: 0.86rem;
+}
+
+.gh-error-banner button {
+  margin-left: auto;
+  background: transparent;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+/* Linked repo banner */
+.gh-repo-banner {
+  padding: 16px 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.gh-repo-badge-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.gh-repo-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  font-size: 1rem;
+  color: hsl(var(--foreground));
+  text-decoration: none;
+}
+
+.gh-repo-name:hover {
+  color: hsl(var(--primary));
+}
+
+.gh-repo-desc {
+  font-size: 0.84rem;
+  color: hsl(var(--muted));
+  margin-top: 4px;
+}
+
+.gh-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  border: 1px solid hsl(var(--card-border));
+}
+
+.gh-pill.public { color: hsl(var(--success)); border-color: hsl(var(--success) / 0.35); background: hsl(var(--success) / 0.1); }
+.gh-pill.private { color: #f59e0b; border-color: rgba(245, 158, 11, 0.35); background: rgba(245, 158, 11, 0.1); }
+.gh-pill.lang { color: hsl(var(--secondary)); border-color: hsl(var(--secondary) / 0.35); }
+.gh-pill.branch { color: hsl(var(--muted)); font-family: var(--font-mono); }
+
+/* KPI cards */
+.gh-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+.gh-kpi-card {
+  padding: 18px 20px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.gh-kpi-card h3 {
+  font-size: 1.5rem;
+  line-height: 1.15;
+}
+
+.gh-kpi-card span {
+  font-size: 0.8rem;
+  color: hsl(var(--muted));
+}
+
+.gh-kpi-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.gh-kpi-icon.primary { background: hsl(var(--primary) / 0.15); color: hsl(var(--primary)); }
+.gh-kpi-icon.success { background: hsl(var(--success) / 0.15); color: hsl(var(--success)); }
+.gh-kpi-icon.merged { background: rgba(168, 85, 247, 0.18); color: #c084fc; }
+.gh-kpi-icon.secondary { background: hsl(var(--secondary) / 0.15); color: hsl(var(--secondary)); }
+
+/* Tabs */
+.gh-tabs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.gh-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 16px;
+  border-radius: 9px;
+  border: 1px solid hsl(var(--card-border));
+  background: hsl(var(--card));
+  color: hsl(var(--muted));
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.gh-tab.active {
+  background: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--secondary)));
+  color: #fff;
+  border-color: transparent;
+}
+
+/* Overview & Section Cards */
+.gh-overview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: 20px;
+}
+
+.gh-section-card {
+  padding: 20px;
+}
+
+.gh-section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  gap: 10px;
+}
+
+.gh-section-head h3 {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.05rem;
+}
+
+.gh-link-btn {
+  background: transparent;
+  border: none;
+  color: hsl(var(--secondary));
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.gh-empty-inline {
+  padding: 24px 12px;
+  text-align: center;
+  color: hsl(var(--muted));
+  font-size: 0.88rem;
+}
+
+/* Commits */
+.gh-commit-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gh-commit-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: hsl(var(--background));
+  border: 1px solid hsl(var(--card-border) / 0.7);
+}
+
+.gh-avatar-sm {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.gh-commit-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.gh-commit-msg {
+  color: hsl(var(--foreground));
+  font-weight: 600;
+  font-size: 0.88rem;
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gh-commit-msg:hover { color: hsl(var(--primary)); }
+
+.gh-meta {
+  font-size: 0.76rem;
+  color: hsl(var(--muted));
+}
+
+.gh-team-tag {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: hsl(var(--primary) / 0.16);
+  color: hsl(var(--primary));
+  font-size: 0.66rem;
+  font-weight: 700;
+  margin-left: 4px;
+}
+
+.gh-sha {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  background: hsl(var(--card));
+  border: 1px solid hsl(var(--card-border));
+  color: hsl(var(--secondary));
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+/* PR Table & Filters */
+.gh-filter-pills {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.gh-filter-pills button {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid hsl(var(--card-border));
+  background: transparent;
+  color: hsl(var(--muted));
+  font-size: 0.76rem;
+  font-weight: 600;
+  text-transform: capitalize;
+  cursor: pointer;
+}
+
+.gh-filter-pills button.active {
+  background: hsl(var(--primary) / 0.18);
+  color: hsl(var(--foreground));
+  border-color: hsl(var(--primary) / 0.5);
+}
+
+.gh-table-wrap { overflow-x: auto; }
+
+.gh-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+}
+
+.gh-table th {
+  text-align: left;
+  padding: 10px 12px;
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: hsl(var(--muted));
+  border-bottom: 1px solid hsl(var(--card-border));
+}
+
+.gh-table td {
+  padding: 12px;
+  border-bottom: 1px solid hsl(var(--card-border) / 0.5);
+  vertical-align: middle;
+}
+
+.gh-pr-title-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.gh-pr-title-cell a {
+  color: hsl(var(--foreground));
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.gh-pr-title-cell a:hover { color: hsl(var(--primary)); }
+
+.gh-pr-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.gh-pr-status.open { background: hsl(var(--success) / 0.14); color: hsl(var(--success)); }
+.gh-pr-status.merged { background: rgba(168, 85, 247, 0.18); color: #c084fc; }
+.gh-pr-status.closed { background: rgba(239, 68, 68, 0.15); color: #f87171; }
+
+.gh-branch-chip {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: hsl(var(--background));
+  border: 1px solid hsl(var(--card-border));
+}
+
+.gh-reviewer-stack { display: flex; }
+.gh-reviewer-stack img {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  margin-left: -6px;
+  border: 2px solid hsl(var(--card));
+}
+.gh-reviewer-stack img:first-child { margin-left: 0; }
+
+/* Kanban Board */
+.gh-tasks-layout { display: flex; flex-direction: column; gap: 20px; }
+
+.gh-tasks-toolbar {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.gh-kanban-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  gap: 16px;
+}
+
+.gh-kanban-col {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 220px;
+}
+
+.gh-kanban-col-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 700;
+  font-size: 0.88rem;
+  padding-bottom: 8px;
+  border-bottom: 1px solid hsl(var(--card-border));
+}
+
+.gh-count-pill {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: hsl(var(--card-border));
+  font-size: 0.74rem;
+}
+
+.gh-kanban-cards { display: flex; flex-direction: column; gap: 10px; }
+
+.gh-col-empty {
+  padding: 20px 8px;
+  text-align: center;
+  color: hsl(var(--muted));
+  font-size: 0.8rem;
+}
+
+.gh-task-card {
+  padding: 12px;
+  border-radius: 10px;
+  background: hsl(var(--background));
+  border: 1px solid hsl(var(--card-border));
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.gh-task-card.github {
+  border-left: 3px solid hsl(var(--secondary));
+}
+
+.gh-task-card.devsync {
+  border-left: 3px solid hsl(var(--primary));
+}
+
+.gh-task-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.gh-source-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.gh-source-badge.github { background: hsl(var(--secondary) / 0.16); color: hsl(var(--secondary)); }
+.gh-source-badge.devsync { background: hsl(var(--primary) / 0.16); color: hsl(var(--primary)); }
+
+.gh-task-card h4 { font-size: 0.88rem; line-height: 1.3; }
+.gh-task-desc {
+  font-size: 0.76rem;
+  color: hsl(var(--muted));
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.gh-task-footer select {
+  padding: 5px 8px !important;
+  font-size: 0.76rem !important;
+  border-radius: 6px !important;
+}
+
+/* Issues List */
+.gh-issue-list { display: flex; flex-direction: column; gap: 10px; }
+
+.gh-issue-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: hsl(var(--background));
+  border: 1px solid hsl(var(--card-border) / 0.7);
+}
+
+.gh-issue-title-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.gh-issue-title-line a { color: hsl(var(--foreground)); font-weight: 600; font-size: 0.9rem; text-decoration: none; }
+.gh-issue-title-line a:hover { color: hsl(var(--primary)); }
+
+.gh-issue-state {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.gh-issue-state.open { background: hsl(var(--success) / 0.14); color: hsl(var(--success)); }
+.gh-issue-state.closed { background: rgba(168, 85, 247, 0.18); color: #c084fc; }
+
+.gh-issue-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.75rem;
+  color: hsl(var(--muted));
+  margin-top: 4px;
+}
+
+.gh-label-chip {
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid;
+}
+
+.gh-issue-actions { display: flex; align-items: center; gap: 8px; }
+.gh-synced-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: hsl(var(--success));
+}
+
+/* Activity Feed */
+.gh-activity-list { display: flex; flex-direction: column; gap: 10px; }
+
+.gh-activity-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: hsl(var(--background));
+  border: 1px solid hsl(var(--card-border) / 0.6);
+}
+
+.gh-evt-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: hsl(var(--primary));
+}
+
+.gh-evt-dot.push { background: hsl(var(--secondary)); }
+.gh-evt-dot.pull_request { background: #c084fc; }
+.gh-evt-dot.issues { background: hsl(var(--success)); }
+
+.gh-activity-body { flex: 1; min-width: 0; }
+.gh-activity-body p { font-size: 0.86rem; font-weight: 500; }
+.gh-activity-body span { font-size: 0.74rem; color: hsl(var(--muted)); }
+
+.gh-ext-icon {
+  background: transparent;
+  border: none;
+  color: hsl(var(--muted));
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  padding: 4px;
+  border-radius: 4px;
+}
+
+.gh-ext-icon:hover { color: hsl(var(--foreground)); background: hsl(var(--card-border) / 0.5); }
+.gh-ext-icon.danger:hover { color: #f87171; }
+
+/* Modals */
+.gh-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1300;
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.gh-modal {
+  width: 100%;
+  max-width: 600px;
+  max-height: 82vh;
+  background: hsl(var(--card));
+  border: 1px solid hsl(var(--card-border));
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+}
+
+.gh-modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  border-bottom: 1px solid hsl(var(--card-border));
+}
+
+.gh-modal-controls {
+  display: flex;
+  gap: 10px;
+  padding: 14px 20px;
+  border-bottom: 1px solid hsl(var(--card-border));
+}
+
+.gh-search-wrap {
+  position: relative;
+  flex: 1;
+}
+
+.gh-search-wrap svg {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: hsl(var(--muted));
+}
+
+.gh-search-wrap input { padding-left: 38px !important; }
+
+.gh-modal-list {
+  padding: 14px 20px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gh-repo-select-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 10px;
+  background: hsl(var(--background));
+  border: 1px solid hsl(var(--card-border));
+}
+
+.gh-modal-form {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Loading skeletons */
+.gh-skeleton-grid { display: grid; gap: 14px; }
+.gh-skeleton {
+  height: 110px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, hsl(var(--card)) 25%, hsl(var(--card-border) / 0.5) 50%, hsl(var(--card)) 75%);
+  background-size: 200% 100%;
+  animation: gh-shimmer 1.4s infinite;
+}
+
+@keyframes gh-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.gh-spin { animation: spin 1s linear infinite; }

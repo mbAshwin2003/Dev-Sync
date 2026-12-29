@@ -12,6 +12,7 @@ import SignIn from './pages/SignIn';
 import CodeEditor from './pages/CodeEditor';
 import Notifications from './pages/Notifications';
 import Chats from './pages/Chats';
+import ProjectGitHub from './pages/ProjectGitHub';
 
 // Route that requires authentication; redirects to "/" (Sign In landing page) if not logged in
 const ProtectedRoute = ({ children }) => {
@@ -152,6 +153,14 @@ function App() {
                   element={
                     <ProtectedRoute>
                       <Chats />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/projects/:projectId/github"
+                  element={
+                    <ProtectedRoute>
+                      <ProjectGitHub />
                     </ProtectedRoute>
                   }
                 />

@@ -16,6 +16,7 @@ import workspaceRoutes from './routes/workspaceRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
 import chatRoutes from './routes/chatRoutes.js';
 import roomRoutes from './routes/roomRoutes.js';
+import githubRoutes from './routes/githubRoutes.js';
 import { initEditorSocket } from './socket/editorSocket.js';
 
 dotenv.config();
@@ -42,7 +43,16 @@ connectDB();
 
 // Middlewares
 app.use(cors());
-app.use(express.json({ limit: '5mb' }));
+app.use(
+  express.json({
+    limit: '5mb',
+    verify: (req, res, buf) => {
+      if (req.originalUrl?.startsWith('/api/github/webhooks')) {
+        req.rawBody = buf;
+      }
+    }
+  })
+);
 app.use(passport.initialize());
 
 // Setup Passport Strategy
@@ -56,6 +66,7 @@ app.use('/api/workspaces', workspaceRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/chats', chatRoutes);
 app.use('/api/rooms', roomRoutes);
+app.use('/api/github', githubRoutes);
 
 // Frontend static assets & SPA routing fallback (when built)
 const frontendDistPath = path.resolve(__dirname, '../frontend/dist');
