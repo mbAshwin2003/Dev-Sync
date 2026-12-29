@@ -84,16 +84,18 @@ textarea {
   overscroll-behavior: contain;
 }
 
-/* Touch target minimum: ensure every interactive element is at least 44px x 44px */
-button,
-a,
-[role="button"],
-input,
-select,
-textarea,
-label {
-  min-height: var(--touch-target);
-  min-width: var(--touch-target);
+/* Touch target minimum: apply on mobile/touch viewports so desktop links stay compact */
+@media (max-width: 768px) {
+  button,
+  a,
+  [role="button"],
+  input,
+  select,
+  textarea,
+  label {
+    min-height: var(--touch-target);
+    min-width: var(--touch-target);
+  }
 }
 
 /* touch-action: manipulation removes the 300ms double-tap delay */
@@ -183,15 +185,22 @@ h1, h2, h3, h4, h5, h6 {
 
 /* Layout container */
 .container {
-  max-width: 1200px;
+  width: 100%;
+  max-width: 1480px;
   margin: 0 auto;
-  padding: 0 20px;
+  padding: 0 32px;
+}
+
+@media (max-width: 640px) {
+  .container {
+    padding: 0 16px;
+  }
 }
 
 /* Cards Grid */
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
   gap: 24px;
   margin-top: 24px;
 }
@@ -266,16 +275,19 @@ input:focus, textarea:focus, select:focus {
 }
 
 .navbar-container {
+  max-width: 100%;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 20px;
 }
 
 .nav-links {
   display: flex;
-  gap: 24px;
+  gap: 20px;
   align-items: center;
   list-style: none;
+  flex-shrink: 0;
 }
 
 .nav-link {
@@ -284,6 +296,9 @@ input:focus, textarea:focus, select:focus {
   font-weight: 500;
   opacity: 0.8;
   transition: opacity 0.2s ease, color 0.2s ease;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
 }
 
 .nav-link:hover, .nav-link.active {
@@ -323,7 +338,7 @@ input:focus, textarea:focus, select:focus {
 }
 
 .navbar-logo-img {
-  height: 95px;
+  height: 56px;
   width: auto;
   display: block;
 }
@@ -640,17 +655,7 @@ body,
   overflow-x: hidden;
 }
 
-/* Touch target minimum: ensure every interactive element is at least 44px */
-button,
-a,
-[role="button"],
-input,
-select,
-textarea,
-label {
-  min-height: var(--touch-target);
-  min-width: var(--touch-target);
-}
+/* Touch target minimum (duplicate block removed — handled in mobile media query above) */
 
 /* touch-action: manipulation on buttons (removes double-tap delay) */
 button,
