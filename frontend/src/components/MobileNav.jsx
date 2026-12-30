@@ -15,7 +15,7 @@ const NAV_LINKS = [
 const DEFAULT_AVATAR =
   'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=80&h=80&q=80';
 
-const MobileNav = ({ isOpen, onClose, mode = 'dropdown' }) => {
+const MobileNav = ({ isOpen, onClose }) => {
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const location = useLocation();
@@ -23,8 +23,7 @@ const MobileNav = ({ isOpen, onClose, mode = 'dropdown' }) => {
   const isActive = (path) =>
     path === '/editor' ? location.pathname.startsWith('/editor') : location.pathname === path;
 
-  const cls = (base) =>
-    base ? (mode === 'drawer' ? `mobile-drawer-${base}` : `mobile-dropdown-${base}`) : mode === 'drawer' ? 'mobile-drawer' : 'mobile-dropdown';
+  const cls = (base) => `mobile-nav-${base}`;
 
   // Close on ESC key
   useEffect(() => {

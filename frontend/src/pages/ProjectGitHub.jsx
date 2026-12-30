@@ -28,6 +28,9 @@ import {
 import { useAuth, API_URL } from '../context/AuthContext';
 import { getSocketServerUrl } from '../services/workspaceApi';
 import GitHubConnectCard from '../components/github/GitHubConnectCard';
+import Modal from '../components/Modal';
+import CommitList from '../components/github/CommitList';
+import ActivityList from '../components/github/ActivityList';
 import {
   getProjectLinkApi,
   fetchRepositoriesApi,
@@ -584,28 +587,7 @@ const ProjectGitHub = () => {
                     {link ? 'No commits loaded yet.' : 'Link a GitHub repository to view commits.'}
                   </p>
                 ) : (
-                  <div className="gh-commit-list">
-                    {commits.slice(0, 5).map((c) => (
-                      <div key={c.sha} className="gh-commit-row">
-                        <img
-                          src={c.authorAvatar || 'https://github.githubassets.com/images/modules/logos_page/GitHub-Mark.png'}
-                          alt={c.authorName}
-                          className="gh-avatar-sm"
-                        />
-                        <div className="gh-commit-body">
-                          <a href={c.htmlUrl} target="_blank" rel="noopener noreferrer" className="gh-commit-msg">
-                            {c.message.split('\n')[0]}
-                          </a>
-                          <span className="gh-meta">
-                            {c.authorName} {c.isTeamMember && <span className="gh-team-tag">Team</span>} · {formatDateTime(c.date)}
-                          </span>
-                        </div>
-                        <a href={c.htmlUrl} target="_blank" rel="noopener noreferrer" className="gh-sha">
-                          {c.shortSha}
-                        </a>
-                      </div>
-                    ))}
-                  </div>
+                  <CommitList commits={commits} limit={5} formatDateTime={formatDateTime} />
                 )}
               </div>
 
@@ -619,22 +601,7 @@ const ProjectGitHub = () => {
                     No webhook events received yet. Configure a GitHub webhook pointing to <code>/api/github/webhooks</code> for live updates.
                   </p>
                 ) : (
-                  <div className="gh-activity-list">
-                    {activity.slice(0, 6).map((evt) => (
-                      <div key={evt.deliveryId} className="gh-activity-row">
-                        <span className={`gh-evt-dot ${evt.eventType}`} />
-                        <div className="gh-activity-body">
-                          <p>{evt.summary}</p>
-                          <span>{formatDateTime(evt.receivedAt)}</span>
-                        </div>
-                        {evt.url && (
-                          <a href={evt.url} target="_blank" rel="noopener noreferrer" className="gh-ext-icon">
-                            <ExternalLink size={13} />
-                          </a>
-                        )}
-                      </div>
-                    ))}
-                  </div>
+                  <ActivityList activity={activity} limit={6} formatDateTime={formatDateTime} />
                 )}
               </div>
             </div>
@@ -655,31 +622,9 @@ const ProjectGitHub = () => {
                 <p className="gh-empty-inline">
                   {link ? 'No commits found for this branch.' : 'Connect GitHub and link a repository to track commits.'}
                 </p>
-              ) : (
-                <div className="gh-commit-list">
-                  {commits.map((c) => (
-                    <div key={c.sha} className="gh-commit-row">
-                      <img
-                        src={c.authorAvatar || 'https://github.githubassets.com/images/modules/logos_page/GitHub-Mark.png'}
-                        alt={c.authorName}
-                        className="gh-avatar-sm"
-                      />
-                      <div className="gh-commit-body">
-                        <a href={c.htmlUrl} target="_blank" rel="noopener noreferrer" className="gh-commit-msg">
-                          {c.message.split('\n')[0]}
-                        </a>
-                        <span className="gh-meta">
-                          <strong>{c.authorLogin || c.authorName}</strong>{' '}
-                          {c.isTeamMember && <span className="gh-team-tag">Team Member</span>} · {formatDateTime(c.date)}
-                        </span>
-                      </div>
-                      <a href={c.htmlUrl} target="_blank" rel="noopener noreferrer" className="gh-sha">
-                        {c.shortSha} <ExternalLink size={11} />
-                      </a>
-                    </div>
-                  ))}
-                </div>
-              )}
+                ) : (
+                  <CommitList commits={commits} formatDateTime={formatDateTime} showShaLink showLogin />
+                )}
             </div>
           )}
 
@@ -929,128 +874,112 @@ const ProjectGitHub = () => {
       )}
 
       {/* Repository Selector Modal */}
-      {repoModalOpen && (
-        <div className="gh-modal-backdrop" onClick={() => setRepoModalOpen(false)}>
-          <div className="gh-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="gh-modal-head">
-              <h3>Select a GitHub Repository</h3>
-              <button type="button" className="gh-ext-icon" onClick={() => setRepoModalOpen(false)}><X size={18} /></button>
-            </div>
-            <div className="gh-modal-controls">
-              <div className="gh-search-wrap">
-                <Search size={15} />
-                <input placeholder="Search repositories..." value={repoSearch} onChange={(e) => setRepoSearch(e.target.value)} />
-              </div>
-              <select value={repoVis} onChange={(e) => setRepoVis(e.target.value)} style={{ width: '130px' }}>
-                <option value="all">All</option>
-                <option value="public">Public</option>
-                <option value="private">Private</option>
-              </select>
-            </div>
-            <div className="gh-modal-list">
-              {reposLoading ? (
-                <p className="gh-empty-inline">Fetching repositories from GitHub...</p>
-              ) : repos.length === 0 ? (
-                <p className="gh-empty-inline">No matching repositories found.</p>
-              ) : (
-                repos.map((repo) => (
-                  <div key={repo.repoId} className="gh-repo-select-row">
-                    <div>
-                      <div className="gh-repo-badge-row">
-                        <strong>{repo.fullName}</strong>
-                        <span className={`gh-pill ${repo.private ? 'private' : 'public'}`}>
-                          {repo.private ? 'Private' : 'Public'}
-                        </span>
-                        {repo.language && <span className="gh-pill lang">{repo.language}</span>}
-                      </div>
-                      {repo.description && <p className="gh-meta">{repo.description}</p>}
-                      <span className="gh-meta">Updated {formatDate(repo.updatedAt)}</span>
-                    </div>
-                    <button type="button" className="glow-btn" style={{ padding: '6px 14px', fontSize: '0.8rem' }} onClick={() => handleLinkRepo(repo)}>
-                      Link
-                    </button>
-                  </div>
-                ))
-              )}
-            </div>
+      <Modal
+        isOpen={repoModalOpen}
+        onClose={() => setRepoModalOpen(false)}
+        title="Select a GitHub Repository"
+      >
+        <div className="gh-modal-controls">
+          <div className="gh-search-wrap">
+            <Search size={15} />
+            <input placeholder="Search repositories..." value={repoSearch} onChange={(e) => setRepoSearch(e.target.value)} />
           </div>
+          <select value={repoVis} onChange={(e) => setRepoVis(e.target.value)} style={{ width: '130px' }}>
+            <option value="all">All</option>
+            <option value="public">Public</option>
+            <option value="private">Private</option>
+          </select>
         </div>
-      )}
+        <div className="gh-modal-list">
+          {reposLoading ? (
+            <p className="gh-empty-inline">Fetching repositories from GitHub...</p>
+          ) : repos.length === 0 ? (
+            <p className="gh-empty-inline">No matching repositories found.</p>
+          ) : (
+            repos.map((repo) => (
+              <div key={repo.repoId} className="gh-repo-select-row">
+                <div>
+                  <div className="gh-repo-badge-row">
+                    <strong>{repo.fullName}</strong>
+                    <span className={`gh-pill ${repo.private ? 'private' : 'public'}`}>
+                      {repo.private ? 'Private' : 'Public'}
+                    </span>
+                    {repo.language && <span className="gh-pill lang">{repo.language}</span>}
+                  </div>
+                  {repo.description && <p className="gh-meta">{repo.description}</p>}
+                  <span className="gh-meta">Updated {formatDate(repo.updatedAt)}</span>
+                </div>
+                <button type="button" className="glow-btn" style={{ padding: '6px 14px', fontSize: '0.8rem' }} onClick={() => handleLinkRepo(repo)}>
+                  Link
+                </button>
+              </div>
+            ))
+          )}
+        </div>
+      </Modal>
 
       {/* Create GitHub Issue Modal */}
-      {issueModalOpen && (
-        <div className="gh-modal-backdrop" onClick={() => setIssueModalOpen(false)}>
-          <div className="gh-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="gh-modal-head">
-              <h3>Create GitHub Issue</h3>
-              <button type="button" className="gh-ext-icon" onClick={() => setIssueModalOpen(false)}><X size={18} /></button>
-            </div>
-            <form onSubmit={handleCreateIssue} className="gh-modal-form">
-              <input required placeholder="Issue title" value={issueTitle} onChange={(e) => setIssueTitle(e.target.value)} />
-              <textarea rows={4} placeholder="Describe the issue..." value={issueBody} onChange={(e) => setIssueBody(e.target.value)} />
-              <input placeholder="Labels (comma-separated, e.g. bug, enhancement)" value={issueLabels} onChange={(e) => setIssueLabels(e.target.value)} />
-              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85rem' }}>
-                <input type="checkbox" style={{ width: 'auto' }} checked={autoImportIssue} onChange={(e) => setAutoImportIssue(e.target.checked)} />
-                Also add as a synchronized Kanban task
-              </label>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-                <button type="button" className="theme-btn" style={{ padding: '8px 14px' }} onClick={() => setIssueModalOpen(false)}>Cancel</button>
-                <button type="submit" className="glow-btn">Create Issue</button>
-              </div>
-            </form>
+      <Modal
+        isOpen={issueModalOpen}
+        onClose={() => setIssueModalOpen(false)}
+        title="Create GitHub Issue"
+      >
+        <form onSubmit={handleCreateIssue} className="gh-modal-form">
+          <input required placeholder="Issue title" value={issueTitle} onChange={(e) => setIssueTitle(e.target.value)} />
+          <textarea rows={4} placeholder="Describe the issue..." value={issueBody} onChange={(e) => setIssueBody(e.target.value)} />
+          <input placeholder="Labels (comma-separated, e.g. bug, enhancement)" value={issueLabels} onChange={(e) => setIssueLabels(e.target.value)} />
+          <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85rem' }}>
+            <input type="checkbox" style={{ width: 'auto' }} checked={autoImportIssue} onChange={(e) => setAutoImportIssue(e.target.checked)} />
+            Also add as a synchronized Kanban task
+          </label>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+            <button type="button" className="theme-btn" style={{ padding: '8px 14px' }} onClick={() => setIssueModalOpen(false)}>Cancel</button>
+            <button type="submit" className="glow-btn">Create Issue</button>
           </div>
-        </div>
-      )}
+        </form>
+      </Modal>
 
       {/* Create Dev-Sync Task Modal */}
-      {taskModalOpen && (
-        <div className="gh-modal-backdrop" onClick={() => setTaskModalOpen(false)}>
-          <div className="gh-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="gh-modal-head">
-              <h3>New Dev-Sync Task</h3>
-              <button type="button" className="gh-ext-icon" onClick={() => setTaskModalOpen(false)}><X size={18} /></button>
-            </div>
-            <form onSubmit={handleCreateTask} className="gh-modal-form">
-              <input required placeholder="Task title" value={taskTitle} onChange={(e) => setTaskTitle(e.target.value)} />
-              <textarea rows={3} placeholder="Task description..." value={taskDesc} onChange={(e) => setTaskDesc(e.target.value)} />
-              <select value={taskPriority} onChange={(e) => setTaskPriority(e.target.value)}>
-                <option value="low">Low Priority</option>
-                <option value="medium">Medium Priority</option>
-                <option value="high">High Priority</option>
-              </select>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-                <button type="button" className="theme-btn" style={{ padding: '8px 14px' }} onClick={() => setTaskModalOpen(false)}>Cancel</button>
-                <button type="submit" className="glow-btn">Create Task</button>
-              </div>
-            </form>
+      <Modal
+        isOpen={taskModalOpen}
+        onClose={() => setTaskModalOpen(false)}
+        title="New Dev-Sync Task"
+      >
+        <form onSubmit={handleCreateTask} className="gh-modal-form">
+          <input required placeholder="Task title" value={taskTitle} onChange={(e) => setTaskTitle(e.target.value)} />
+          <textarea rows={3} placeholder="Task description..." value={taskDesc} onChange={(e) => setTaskDesc(e.target.value)} />
+          <select value={taskPriority} onChange={(e) => setTaskPriority(e.target.value)}>
+            <option value="low">Low Priority</option>
+            <option value="medium">Medium Priority</option>
+            <option value="high">High Priority</option>
+          </select>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+            <button type="button" className="theme-btn" style={{ padding: '8px 14px' }} onClick={() => setTaskModalOpen(false)}>Cancel</button>
+            <button type="submit" className="glow-btn">Create Task</button>
           </div>
-        </div>
-      )}
+        </form>
+      </Modal>
 
       {/* Link Existing Task to Issue Modal */}
-      {linkingTask && (
-        <div className="gh-modal-backdrop" onClick={() => setLinkingTask(null)}>
-          <div className="gh-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="gh-modal-head">
-              <h3>Link “{linkingTask.title}” to a GitHub Issue</h3>
-              <button type="button" className="gh-ext-icon" onClick={() => setLinkingTask(null)}><X size={18} /></button>
+      <Modal
+        isOpen={Boolean(linkingTask)}
+        onClose={() => setLinkingTask(null)}
+        title={`Link “${linkingTask?.title}” to a GitHub Issue`}
+      >
+        <div className="gh-modal-list">
+          {issues.filter((i) => !i.linkedTaskId).map((issue) => (
+            <div key={issue.id} className="gh-repo-select-row">
+              <div>
+                <strong>#{issue.number} {issue.title}</strong>
+                <span className="gh-meta" style={{ display: 'block' }}>{issue.state} · by {issue.authorLogin}</span>
+              </div>
+              <button type="button" className="glow-btn" style={{ padding: '6px 12px', fontSize: '0.8rem' }} onClick={() => handleLinkTaskToIssue(linkingTask, issue)}>
+                Link
+              </button>
             </div>
-            <div className="gh-modal-list">
-              {issues.filter((i) => !i.linkedTaskId).map((issue) => (
-                <div key={issue.id} className="gh-repo-select-row">
-                  <div>
-                    <strong>#{issue.number} {issue.title}</strong>
-                    <span className="gh-meta" style={{ display: 'block' }}>{issue.state} · by {issue.authorLogin}</span>
-                  </div>
-                  <button type="button" className="glow-btn" style={{ padding: '6px 12px', fontSize: '0.8rem' }} onClick={() => handleLinkTaskToIssue(linkingTask, issue)}>
-                    Link
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
+          ))}
         </div>
-      )}
+      </Modal>
     </div>
   );
 };

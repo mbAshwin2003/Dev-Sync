@@ -102,13 +102,6 @@ textarea {
   }
 }
 
-/* touch-action: manipulation removes the 300ms double-tap delay */
-button,
-a,
-[role="button"] {
-  touch-action: manipulation;
-}
-
 /* Scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
@@ -675,15 +668,6 @@ body,
   overflow-x: hidden;
 }
 
-/* Touch target minimum (duplicate block removed — handled in mobile media query above) */
-
-/* touch-action: manipulation on buttons (removes double-tap delay) */
-button,
-a,
-[role="button"] {
-  touch-action: manipulation;
-}
-
 /* Mobile container padding utilities */
 .mobile-container {
   padding-left: 16px;
@@ -780,25 +764,25 @@ a,
   overscroll-behavior: contain;
 }
 
-@media (min-width: 768px) {
-  .mobile-drawer {
-    display: none !important;
-  }
 
-  .mobile-drawer-backdrop {
-    display: none !important;
-  }
+/* Shared mobile nav styles (drawer + dropdown) */
+.mobile-nav-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(4px);
+  z-index: 1100;
 }
 
-.mobile-drawer-header {
+.mobile-nav-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 20px;
+  padding: 14px 20px;
   border-bottom: 1px solid hsl(var(--card-border));
 }
 
-.mobile-drawer-close {
+.mobile-nav-close {
   background: transparent;
   border: none;
   color: hsl(var(--foreground));
@@ -812,23 +796,18 @@ a,
   border-radius: 8px;
 }
 
-.mobile-drawer-close:hover {
+.mobile-nav-close:hover {
   background: hsl(var(--card-border));
 }
 
-.mobile-drawer-nav {
-  padding: 20px;
-  flex: 1;
-}
-
-.mobile-drawer-list {
+.mobile-nav-list {
   list-style: none;
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
 
-.mobile-drawer-link {
+.mobile-nav-link {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -842,19 +821,19 @@ a,
   transition: background 0.2s ease, color 0.2s ease;
 }
 
-.mobile-drawer-link:hover,
-.mobile-drawer-link.active {
+.mobile-nav-link:hover,
+.mobile-nav-link.active {
   color: hsl(var(--primary));
   background: hsl(var(--primary) / 0.08);
 }
 
-.mobile-drawer-divider {
+.mobile-nav-divider {
   height: 1px;
   background: hsl(var(--card-border));
   margin: 16px 0;
 }
 
-.mobile-drawer-user-section {
+.mobile-nav-user-section {
   padding: 20px;
   display: flex;
   flex-direction: column;
@@ -862,13 +841,13 @@ a,
   border-top: 1px solid hsl(var(--card-border));
 }
 
-.mobile-drawer-user-row {
+.mobile-nav-user-row {
   display: flex;
   align-items: center;
   gap: 14px;
 }
 
-.mobile-drawer-avatar {
+.mobile-nav-avatar {
   width: 44px;
   height: 44px;
   border-radius: 50%;
@@ -877,12 +856,12 @@ a,
   flex-shrink: 0;
 }
 
-.mobile-drawer-user-info {
+.mobile-nav-user-info {
   flex: 1;
   min-width: 0;
 }
 
-.mobile-drawer-user-name {
+.mobile-nav-user-name {
   font-weight: 600;
   font-size: 0.95rem;
   color: hsl(var(--foreground));
@@ -891,7 +870,7 @@ a,
   text-overflow: ellipsis;
 }
 
-.mobile-drawer-user-email {
+.mobile-nav-user-email {
   font-size: 0.8rem;
   color: hsl(var(--muted));
   white-space: nowrap;
@@ -899,7 +878,7 @@ a,
   text-overflow: ellipsis;
 }
 
-.mobile-drawer-logout {
+.mobile-nav-logout {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -915,18 +894,18 @@ a,
   transition: box-shadow 0.2s ease, transform 0.1s ease;
 }
 
-.mobile-drawer-logout:hover {
+.mobile-nav-logout:hover {
   box-shadow: 0 0 15px hsl(var(--primary) / 0.5);
   transform: translateY(-1px);
 }
 
-.mobile-drawer-actions {
+.mobile-nav-actions {
   padding: 16px 20px 24px;
   display: flex;
   gap: 12px;
 }
 
-.mobile-drawer-theme-btn {
+.mobile-nav-theme-btn {
   background: transparent;
   border: 1px solid hsl(var(--card-border));
   color: hsl(var(--foreground));
@@ -941,7 +920,7 @@ a,
   transition: background 0.2s ease;
 }
 
-.mobile-drawer-theme-btn:hover {
+.mobile-nav-theme-btn:hover {
   background: hsl(var(--card-border));
 }
 
@@ -984,160 +963,6 @@ a,
   }
 }
 
-.mobile-dropdown-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 14px 20px;
-  border-bottom: 1px solid hsl(var(--card-border));
-}
-
-.mobile-dropdown-close {
-  background: transparent;
-  border: none;
-  color: hsl(var(--foreground));
-  cursor: pointer;
-  padding: 6px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: var(--touch-target);
-  min-width: var(--touch-target);
-  border-radius: 8px;
-}
-
-.mobile-dropdown-close:hover {
-  background: hsl(var(--card-border));
-}
-
-.mobile-dropdown-nav {
-  padding: 20px;
-  flex: 1;
-}
-
-.mobile-dropdown-list {
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.mobile-dropdown-link {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 16px;
-  border-radius: 10px;
-  color: hsl(var(--foreground));
-  text-decoration: none;
-  font-weight: 500;
-  font-size: 0.95rem;
-  min-height: var(--touch-target);
-  transition: background 0.2s ease, color 0.2s ease;
-}
-
-.mobile-dropdown-link:hover,
-.mobile-dropdown-link.active {
-  color: hsl(var(--primary));
-  background: hsl(var(--primary) / 0.08);
-}
-
-.mobile-dropdown-divider {
-  height: 1px;
-  background: hsl(var(--card-border));
-  margin: 16px 0;
-}
-
-.mobile-dropdown-user-section {
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  border-top: 1px solid hsl(var(--card-border));
-}
-
-.mobile-dropdown-user-row {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.mobile-dropdown-avatar {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  object-fit: cover;
-  border: 2px solid hsl(var(--primary));
-  flex-shrink: 0;
-}
-
-.mobile-dropdown-user-info {
-  flex: 1;
-  min-width: 0;
-}
-
-.mobile-dropdown-user-name {
-  font-weight: 600;
-  font-size: 0.95rem;
-  color: hsl(var(--foreground));
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.mobile-dropdown-user-email {
-  font-size: 0.8rem;
-  color: hsl(var(--muted));
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.mobile-dropdown-logout {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 16px;
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: white;
-  background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--secondary)) 100%);
-  border: none;
-  border-radius: 10px;
-  cursor: pointer;
-  min-height: var(--touch-target);
-  transition: box-shadow 0.2s ease, transform 0.1s ease;
-}
-
-.mobile-dropdown-logout:hover {
-  box-shadow: 0 0 15px hsl(var(--primary) / 0.5);
-  transform: translateY(-1px);
-}
-
-.mobile-dropdown-actions {
-  padding: 16px 20px 24px;
-  display: flex;
-  gap: 12px;
-}
-
-.mobile-dropdown-theme-btn {
-  background: transparent;
-  border: 1px solid hsl(var(--card-border));
-  color: hsl(var(--foreground));
-  border-radius: 10px;
-  padding: 10px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: var(--touch-target);
-  min-width: var(--touch-target);
-  transition: background 0.2s ease;
-}
-
-.mobile-dropdown-theme-btn:hover {
-  background: hsl(var(--card-border));
-}
 
 /* Notifications dropdown: avoid overflowing screen edges on mobile */
 .notifications-dropdown {

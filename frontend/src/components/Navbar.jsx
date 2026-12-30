@@ -282,7 +282,7 @@ const Navbar = () => {
           )}
         </div>
 
-        <MobileNav isOpen={drawerOpen} onClose={() => setDrawerOpen(false)} mode="dropdown" />
+        <MobileNav isOpen={drawerOpen} onClose={() => setDrawerOpen(false)} />
       </div>
     </nav>
   );
