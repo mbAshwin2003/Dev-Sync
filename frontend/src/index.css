@@ -11,14 +11,17 @@
   --card-border: 224 25% 18%;
   --glass: 224 25% 12% / 0.65;
   --glass-border: 224 25% 22% / 0.4;
-  --primary: 263.4 70% 50.4%; /* Purple */
+  --primary: 263.4 70% 50.4%;
+  /* Purple */
   --primary-hover: 263.4 70% 58%;
   --primary-foreground: 210 40% 98%;
-  --secondary: 191.6 91.4% 36.5%; /* Cyan */
+  --secondary: 191.6 91.4% 36.5%;
+  /* Cyan */
   --secondary-hover: 191.6 91.4% 45%;
   --muted: 215.4 16.3% 56.9%;
   --border: 217.2 32.6% 17.5%;
-  --accent: 326.6 70.2% 48.6%; /* Pink/Magenta */
+  --accent: 326.6 70.2% 48.6%;
+  /* Pink/Magenta */
   --success: 142.1 76.2% 36.3%;
 }
 
@@ -86,6 +89,7 @@ textarea {
 
 /* Touch target minimum: apply on mobile/touch viewports so desktop links stay compact */
 @media (max-width: 768px) {
+
   button,
   a,
   [role="button"],
@@ -109,19 +113,27 @@ a,
 ::-webkit-scrollbar {
   width: 8px;
 }
+
 ::-webkit-scrollbar-track {
   background: hsl(var(--background));
 }
+
 ::-webkit-scrollbar-thumb {
   background: hsl(var(--card-border));
   border-radius: 4px;
 }
+
 ::-webkit-scrollbar-thumb:hover {
   background: hsl(var(--muted));
 }
 
 /* Typography */
-h1, h2, h3, h4, h5, h6 {
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
   font-family: var(--font-sans);
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -244,12 +256,15 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 /* Form Styles */
-input, textarea, select {
+input,
+textarea,
+select {
   width: 100%;
   padding: 12px 16px;
   border-radius: 8px;
   background: hsl(var(--card));
-  border: 1px solid var(--card-border); /* Fix standard border definition fallback */
+  border: 1px solid var(--card-border);
+  /* Fix standard border definition fallback */
   border-color: hsl(var(--card-border));
   color: hsl(var(--foreground));
   font-family: var(--font-sans);
@@ -257,7 +272,9 @@ input, textarea, select {
   transition: all 0.3s ease;
 }
 
-input:focus, textarea:focus, select:focus {
+input:focus,
+textarea:focus,
+select:focus {
   outline: none;
   border-color: hsl(var(--primary));
   box-shadow: 0 0 0 2px hsl(var(--primary) / 0.2);
@@ -301,7 +318,8 @@ input:focus, textarea:focus, select:focus {
   align-items: center;
 }
 
-.nav-link:hover, .nav-link.active {
+.nav-link:hover,
+.nav-link.active {
   opacity: 1;
   color: hsl(var(--primary));
 }
@@ -338,7 +356,7 @@ input:focus, textarea:focus, select:focus {
 }
 
 .navbar-logo-img {
-  height: 56px;
+  height: 95px;
   width: auto;
   display: block;
 }
@@ -623,7 +641,9 @@ input:focus, textarea:focus, select:focus {
 }
 
 @keyframes spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 /* ==========================================================================
@@ -650,7 +670,7 @@ input:focus, textarea:focus, select:focus {
 /* Prevent horizontal overflow on all viewports */
 body,
 #root,
-#root > div,
+#root>div,
 .app {
   overflow-x: hidden;
 }
@@ -700,12 +720,15 @@ a,
 .safe-pad-top {
   padding-top: max(16px, var(--safe-top));
 }
+
 .safe-pad-bottom {
   padding-bottom: max(16px, var(--safe-bottom));
 }
+
 .safe-pad-left {
   padding-left: max(16px, var(--safe-left));
 }
+
 .safe-pad-right {
   padding-right: max(16px, var(--safe-right));
 }
@@ -761,6 +784,7 @@ a,
   .mobile-drawer {
     display: none !important;
   }
+
   .mobile-drawer-backdrop {
     display: none !important;
   }
@@ -954,6 +978,7 @@ a,
   .mobile-dropdown {
     display: none !important;
   }
+
   .mobile-dropdown-backdrop {
     display: none !important;
   }
@@ -1143,6 +1168,7 @@ a,
   from {
     transform: translateX(100%);
   }
+
   to {
     transform: translateX(0);
   }
@@ -1152,6 +1178,7 @@ a,
   from {
     opacity: 0;
   }
+
   to {
     opacity: 1;
   }
@@ -1163,6 +1190,7 @@ a,
     transform: translateY(-100%);
     opacity: 0;
   }
+
   to {
     transform: translateY(0);
     opacity: 1;
@@ -1173,6 +1201,7 @@ a,
   from {
     opacity: 0;
   }
+
   to {
     opacity: 1;
   }
