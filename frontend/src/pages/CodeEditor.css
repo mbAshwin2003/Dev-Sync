@@ -2088,7 +2088,7 @@
 /* ===== Mobile responsive (<768px) ===== */
 @media (max-width: 767px) {
   .ide-shell {
-    height: 100vh;
+    height: 100dvh;
     min-height: auto;
     overflow: hidden;
     display: flex;

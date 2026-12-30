@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { Send, Maximize2, Minimize2, X, MessageSquare, ExternalLink } from 'lucide-react';
 import { useChat } from '../context/ChatContext';
@@ -19,12 +19,19 @@ const ChatWindow = ({ developer, open = true, onClose, index = 0 }) => {
   const { userId, userEmail, getChatKeyFor, getChatByKey, sendMessage, markConversationRead } = useChat();
 
   const [isMaximized, setIsMaximized] = useState(false);
+  const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
   const [input, setInput] = useState('');
   const messagesEndRef = useRef(null);
 
   const key = developer ? getChatKeyFor(developer) : '';
   const chat = key ? getChatByKey(key) : null;
   const msgList = chat?.messages || [];
+
+  useEffect(() => {
+    const handleResize = () => setIsMobile(window.innerWidth <= 768);
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   useEffect(() => {
     if (open && key) {
@@ -52,7 +59,6 @@ const ChatWindow = ({ developer, open = true, onClose, index = 0 }) => {
   };
 
   const rightOffset = 20 + index * 340;
-  const isMobile = window.innerWidth <= 768;
 
   const winStyle = isMaximized
     ? {

@@ -13,7 +13,7 @@ import EditorToolbar from '../components/editor/EditorToolbar';
 import EditorStatusBar from '../components/editor/EditorStatusBar';
 import RoomManagerModal from '../components/editor/RoomManagerModal';
 import AIAssistantPanel from '../components/editor/AIAssistantPanel';
-import BottomPanel from '../components/editor/BottomPanel';
+import MobilePanelNav from '../components/editor/MobilePanelNav';
 import {
   fetchWorkspaceFiles,
   createWorkspaceNodeApi,
@@ -29,7 +29,7 @@ import './CodeEditor.css';
 
 // Initialize local Monaco workers & custom languages once (worker config only; the editor
 // itself is lazy-loaded on mobile below to avoid shipping the heavy editor bundle to phones).
-import { initMonaco, loader } from '../components/editor/monacoSetup';
+import { initMonaco } from '../components/editor/monacoSetup';
 initMonaco();
 
 /**
@@ -128,7 +128,6 @@ const CodeEditor = () => {
   // Mobile view state: which main area is shown on mobile (<768px)
   const [mobileView, setMobileView] = useState('editor'); // 'editor' | 'explorer' | 'ai' | 'panel' | 'collaborators'
   const [isMobile, setIsMobile] = useState(typeof window !== 'undefined' && window.innerWidth < 768);
-  const [monacoEditor, setMonacoEditor] = useState(null); // lazily loaded on mobile
   const [autoSave, setAutoSave] = useState(() => localStorage.getItem('devsync_autosave') !== 'false');
   const [fontSize, setFontSize] = useState(() => Number(localStorage.getItem('devsync_fontsize')) || 14);
   const [wordWrap, setWordWrap] = useState(() => localStorage.getItem('devsync_wordwrap') || 'on');
@@ -1071,6 +1070,8 @@ const CodeEditor = () => {
         collaborators={collaborators}
         toastMessage={toastMessage}
       />
+
+      <MobilePanelNav mobileView={mobileView} setMobileView={setMobileView} />
 
       <div className="ide-body">
         {showExplorer && (

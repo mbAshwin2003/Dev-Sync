@@ -28,6 +28,7 @@ const Navbar = () => {
   const profileRef = useRef(null);
   const location = useLocation();
 
+  // Close dropdowns on click outside
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (notifRef.current && !notifRef.current.contains(e.target)) {
@@ -38,8 +39,35 @@ const Navbar = () => {
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('touchstart', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('touchstart', handleClickOutside);
+    };
   }, []);
+
+  // Close dropdowns on Escape key
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setNotifOpen(false);
+        setProfileOpen(false);
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
+  // Prevent multiple menus open simultaneously
+  const openNotifications = () => {
+    setProfileOpen(false);
+    setNotifOpen((prev) => !prev);
+  };
+
+  const openProfile = () => {
+    setNotifOpen(false);
+    setProfileOpen((prev) => !prev);
+  };
 
   const isActive = (path) =>
     path === '/editor' ? location.pathname.startsWith('/editor') : location.pathname === path;
@@ -108,7 +136,7 @@ const Navbar = () => {
             <div ref={notifRef} className="notif-btn">
               <button
                 type="button"
-                onClick={() => setNotifOpen((prev) => !prev)}
+                onClick={openNotifications}
                 className="theme-btn"
                 aria-label="Notifications"
               >
@@ -127,7 +155,10 @@ const Navbar = () => {
                     {unreadCount > 0 && (
                       <button
                         type="button"
-                        onClick={markAllRead}
+                        onClick={() => {
+                          markAllRead();
+                          setNotifOpen(false);
+                        }}
                         className="mark-all-read-btn"
                       >
                         Mark all read
@@ -176,14 +207,20 @@ const Navbar = () => {
                                   <button
                                     type="button"
                                     className="glow-btn accept-btn"
-                                    onClick={() => respondToRequest(notif._id, 'accept')}
+                                    onClick={() => {
+                                      respondToRequest(notif._id, 'accept');
+                                      setNotifOpen(false);
+                                    }}
                                   >
                                     <Check size={12} /> Accept
                                   </button>
                                   <button
                                     type="button"
                                     className="theme-btn decline-btn"
-                                    onClick={() => respondToRequest(notif._id, 'decline')}
+                                    onClick={() => {
+                                      respondToRequest(notif._id, 'decline');
+                                      setNotifOpen(false);
+                                    }}
                                   >
                                     <X size={12} /> Decline
                                   </button>
@@ -241,7 +278,7 @@ const Navbar = () => {
               <button
                 type="button"
                 className="profile-avatar-btn"
-                onClick={() => setProfileOpen((prev) => !prev)}
+                onClick={openProfile}
                 aria-label="Profile menu"
               >
                 <img
