@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
@@ -47,21 +48,41 @@ const MobileNav = ({ isOpen, onClose }) => {
   if (!isOpen) return null;
 
   const backdrop = (
-    <div className={cls('backdrop')} onClick={handleClose} />
+    <div
+      className={cls('backdrop')}
+      onClick={handleClose}
+      style={{ position: 'absolute', inset: 0, zIndex: 0 }}
+    />
   );
 
-  return (
-    <>
+  return createPortal(
+    <div style={{ position: 'fixed', inset: 0, zIndex: 1200, isolation: 'isolate' }}>
       {backdrop}
       <nav
         className={cls('')}
+        style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          zIndex: 1,
+          width: '100%',
+          maxHeight: '100%',
+          overflowY: 'auto',
+          transform: 'none',
+          opacity: 1,
+          animation: 'none',
+          background: 'hsl(var(--card))',
+          color: 'hsl(var(--foreground))',
+        }}
         role="navigation"
         aria-label="Mobile navigation"
       >
         <div className={cls('header')}>
-          <span style={{ fontWeight: 800, fontSize: '1.25rem', fontFamily: 'var(--font-mono)', letterSpacing: '-0.02em' }}>
-            DevSync
-          </span>
+          <img
+            src="/logo.png"
+            alt="DevSync"
+            style={{ height: 56, width: 'auto', objectFit: 'contain' }}
+          />
           <button
             type="button"
             className={cls('close')}
@@ -135,7 +156,8 @@ const MobileNav = ({ isOpen, onClose }) => {
           </button>
         </div>
       </nav>
-    </>
+    </div>,
+    document.body
   );
 };
 

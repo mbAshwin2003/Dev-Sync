@@ -362,14 +362,14 @@ select:focus {
 }
 
 .navbar-logo-img {
-  height: 48px;
+  height: 78px;
   width: auto;
   display: block;
 }
 
 @media (max-width: 767px) {
   .navbar-logo-img {
-    height: 36px;
+    height: 66px;
     width: auto;
   }
 }
@@ -1094,6 +1094,7 @@ body,
     transform: none !important;
   }
 }
+
 @keyframes mobile-nav-slide-down {
   from {
     transform: translateY(-100%);
