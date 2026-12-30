@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useNotifications } from '../context/NotificationContext';
 import { useChat } from '../context/ChatContext';
-import MobileNavDropdown from './MobileNavDropdown';
+import MobileNav from './MobileNav';
 import {
   LogOut,
   Users,
@@ -282,7 +282,7 @@ const Navbar = () => {
           )}
         </div>
 
-        <MobileNavDropdown isOpen={drawerOpen} onClose={() => setDrawerOpen(false)} />
+        <MobileNav isOpen={drawerOpen} onClose={() => setDrawerOpen(false)} mode="dropdown" />
       </div>
     </nav>
   );
