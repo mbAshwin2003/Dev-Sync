@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Github, CheckCircle2, ExternalLink, Unlink, RefreshCw, AlertCircle, Loader2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import {
@@ -12,6 +12,11 @@ const GitHubConnectCard = ({ returnTo = '/profile', onStatusChange, compact = fa
   const [status, setStatus] = useState({ loading: true, configured: true, connected: false, profile: null });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const onStatusChangeRef = useRef(onStatusChange);
+
+  useEffect(() => {
+    onStatusChangeRef.current = onStatusChange;
+  }, [onStatusChange]);
 
   const loadStatus = useCallback(async () => {
     if (!user) return;
@@ -24,12 +29,12 @@ const GitHubConnectCard = ({ returnTo = '/profile', onStatusChange, compact = fa
         connected: Boolean(data.connected),
         profile: data.profile || null
       });
-      onStatusChange?.(data);
+      onStatusChangeRef.current?.(data);
     } catch (err) {
       setStatus((prev) => ({ ...prev, loading: false }));
       setError(err.message || 'Could not check GitHub connection status.');
     }
-  }, [user, token, onStatusChange]);
+  }, [user, token]);
 
   useEffect(() => {
     loadStatus();

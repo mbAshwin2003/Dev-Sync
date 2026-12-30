@@ -117,6 +117,20 @@ const ProjectGitHub = () => {
 
   const [linkingTask, setLinkingTask] = useState(null);
   const toastTimerRef = useRef(null);
+  const linkRef = useRef(null);
+  const ghConnectedRef = useRef(false);
+
+  useEffect(() => {
+    linkRef.current = link;
+  }, [link]);
+
+  useEffect(() => {
+    ghConnectedRef.current = ghConnected;
+  }, [ghConnected]);
+
+  const handleStatusChange = useCallback((s) => {
+    setGhConnected(Boolean(s?.connected));
+  }, []);
 
   const showToast = useCallback((msg) => {
     setToast(msg);
@@ -208,8 +222,8 @@ const ProjectGitHub = () => {
     socket.on('github:event', (eventDoc) => {
       setActivity((prev) => [eventDoc, ...prev.filter((e) => e.deliveryId !== eventDoc.deliveryId)]);
       showToast(`GitHub: ${eventDoc.summary}`);
-      if (link && ghConnected) {
-        loadRepoData(link, { isRefresh: true });
+      if (linkRef.current && ghConnectedRef.current) {
+        loadRepoData(linkRef.current, { isRefresh: true });
       }
       listProjectTasksApi(projectId, token, user)
         .then((res) => setTasks(res.tasks || []))
@@ -223,7 +237,7 @@ const ProjectGitHub = () => {
     return () => {
       socket.disconnect();
     };
-  }, [projectId, user, token, link, ghConnected, loadRepoData, showToast]);
+  }, [projectId, user, token, loadRepoData, showToast]);
 
   const openRepoSelector = async () => {
     setRepoModalOpen(true);
@@ -456,7 +470,7 @@ const ProjectGitHub = () => {
       <GitHubConnectCard
         compact
         returnTo={`/projects/${projectId}/github`}
-        onStatusChange={(s) => setGhConnected(Boolean(s?.connected))}
+        onStatusChange={handleStatusChange}
       />
 
       {error && (

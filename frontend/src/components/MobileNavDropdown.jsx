@@ -103,32 +103,36 @@ const MobileNavDropdown = ({ isOpen, onClose }) => {
             )}
           </ul>
 
-          <div className="mobile-dropdown-divider" />
+          {user && (
+            <>
+              <div className="mobile-dropdown-divider" />
 
-          <div className="mobile-dropdown-user-section">
-            <div className="mobile-dropdown-user-row">
-              <img
-                src={user.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=80&h=80&q=80'}
-                alt={user.name}
-                className="mobile-dropdown-avatar"
-              />
-              <div className="mobile-dropdown-user-info">
-                <div className="mobile-dropdown-user-name">{user.name}</div>
-                <div className="mobile-dropdown-user-email">{user.email}</div>
+              <div className="mobile-dropdown-user-section">
+                <div className="mobile-dropdown-user-row">
+                  <img
+                    src={user.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=80&h=80&q=80'}
+                    alt={user.name}
+                    className="mobile-dropdown-avatar"
+                  />
+                  <div className="mobile-dropdown-user-info">
+                    <div className="mobile-dropdown-user-name">{user.name}</div>
+                    <div className="mobile-dropdown-user-email">{user.email}</div>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  className="mobile-dropdown-logout"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    logout();
+                  }}
+                >
+                  <LogOut size={16} /> Logout
+                </button>
               </div>
-            </div>
-
-            <button
-              type="button"
-              className="mobile-dropdown-logout"
-              onClick={(e) => {
-                e.stopPropagation();
-                logout();
-              }}
-            >
-              <LogOut size={16} /> Logout
-            </button>
-          </div>
+            </>
+          )}
         </div>
 
         <div className="mobile-dropdown-actions">
