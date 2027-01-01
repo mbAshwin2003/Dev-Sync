@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useNotifications } from '../context/NotificationContext';
@@ -24,8 +24,10 @@ const Navbar = () => {
   const [notifOpen, setNotifOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const closeDrawer = useCallback(() => setDrawerOpen(false), []);
   const notifRef = useRef(null);
   const profileRef = useRef(null);
+  const menuButtonRef = useRef(null);
   const location = useLocation();
 
   // Close dropdowns on click outside
@@ -265,10 +267,17 @@ const Navbar = () => {
 
           {/* Mobile hamburger: shown only on mobile */}
           <button
+            ref={menuButtonRef}
             type="button"
-            className="theme-btn show-on-mobile hamburger-btn"
-            onClick={() => setDrawerOpen(true)}
+            className="theme-btn show-on-mobile hamburger-btn navbar-menu-btn"
+            onClick={() => {
+              setNotifOpen(false);
+              setProfileOpen(false);
+              setDrawerOpen(true);
+            }}
             aria-label="Open navigation menu"
+            aria-expanded={drawerOpen}
+            aria-controls="mobile-navigation"
           >
             <Menu size={20} />
           </button>
@@ -319,7 +328,7 @@ const Navbar = () => {
           )}
         </div>
 
-        <MobileNav isOpen={drawerOpen} onClose={() => setDrawerOpen(false)} />
+        <MobileNav isOpen={drawerOpen} onClose={closeDrawer} returnFocusRef={menuButtonRef} />
       </div>
     </nav>
   );

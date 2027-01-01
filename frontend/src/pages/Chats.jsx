@@ -55,7 +55,16 @@ const Chats = () => {
   const [draft, setDraft] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const [showSidebar, setShowSidebar] = useState(true);
+  const [isMobile, setIsMobile] = useState(() => window.matchMedia('(max-width: 767px)').matches);
   const messagesEndRef = useRef(null);
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(max-width: 767px)');
+    const updateViewport = () => setIsMobile(mediaQuery.matches);
+    updateViewport();
+    mediaQuery.addEventListener('change', updateViewport);
+    return () => mediaQuery.removeEventListener('change', updateViewport);
+  }, []);
 
   const chatsStyles = `
     .chats-mobile-header {
@@ -65,8 +74,8 @@ const Chats = () => {
       padding: 12px 16px;
       background: hsl(var(--card));
       border-bottom: 1px solid hsl(var(--card-border));
-      position: sticky;
-      top: 67px;
+      position: relative;
+      top: var(--navbar-height, 64px);
       z-index: 200;
     }
     .chats-mobile-back {
@@ -337,7 +346,6 @@ const Chats = () => {
               placeholder={`Message ${selectedChat.otherName}...`}
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
-              autoFocus
             />
             <button type="submit" className="glow-btn" disabled={!draft.trim()}>
               <Send size={15} />
@@ -371,7 +379,14 @@ const Chats = () => {
         </header>
 
         {/* Mobile: show either sidebar OR main conversation */}
-        {showSidebar ? renderSidebar() : renderMain()}
+        {isMobile ? (
+          showSidebar ? renderSidebar() : renderMain()
+        ) : (
+          <>
+            {renderSidebar()}
+            {renderMain()}
+          </>
+        )}
       </div>
     </>
   );

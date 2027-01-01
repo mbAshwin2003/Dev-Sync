@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { useParams, useSearchParams, useNavigate, Link } from 'react-router-dom';
 import { io } from 'socket.io-client';
 import * as Y from 'yjs';
-import { MonacoBinding } from 'y-monaco';
 import { Code2, FilePlus, FolderOpen, Sparkles, Lock, Clock, ArrowLeft, Bell } from 'lucide-react';
 import { useAuth, API_URL } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
@@ -13,7 +12,7 @@ import EditorToolbar from '../components/editor/EditorToolbar';
 import EditorStatusBar from '../components/editor/EditorStatusBar';
 import RoomManagerModal from '../components/editor/RoomManagerModal';
 import AIAssistantPanel from '../components/editor/AIAssistantPanel';
-import MobilePanelNav from '../components/editor/MobilePanelNav';
+import BottomPanel from '../components/editor/BottomPanel';
 import {
   fetchWorkspaceFiles,
   createWorkspaceNodeApi,
@@ -27,35 +26,32 @@ import { YjsSocketProvider, updateAwarenessCursorStyles } from '../services/yjsS
 import { detectLanguageFromName, getLanguageMeta, SUPPORTED_LANGUAGES } from '../utils/editorLanguages';
 import './CodeEditor.css';
 
-// Initialize local Monaco workers & custom languages once (worker config only; the editor
-// itself is lazy-loaded on mobile below to avoid shipping the heavy editor bundle to phones).
-import { initMonaco } from '../components/editor/monacoSetup';
-initMonaco();
-
 /**
- * Lazy-loads Monaco Editor (@monaco-editor/react) only when needed.
- * On desktop it is loaded immediately. On mobile it is deferred until the
- * editor pane is actually shown, keeping the initial mobile bundle small.
+ * Load Monaco and its workers only when a file is opened in the editor pane.
  */
-const MonacoEditor = React.lazy(() =>
-  import('@monaco-editor/react').then((mod) => ({ default: mod.default }))
-);
+const MonacoEditor = React.lazy(async () => {
+  const setup = await import('../components/editor/monacoSetup');
+  setup.initMonaco();
+  const mod = await import('@monaco-editor/react');
+  return { default: mod.default };
+});
 
-const LazyMonacoEditor = ({ isMobile = false, ...props }) => {
-  const [mounted, setMounted] = useState(!isMobile);
+const LazyMonacoEditor = ({ isMobile = false, isActive = true, ...props }) => {
+  const [mounted, setMounted] = useState(!isMobile || isActive);
 
   useEffect(() => {
-    if (!isMobile) {
-      setMounted(true);
-      return;
-    }
-    if (!mounted) setMounted(true);
-  }, [isMobile, mounted]);
+    if (!isMobile || isActive) setMounted(true);
+  }, [isMobile, isActive]);
 
   if (!mounted) return null;
 
   return (
-    <React.Suspense fallback={null}>
+    <React.Suspense fallback={(
+      <div className="ide-empty-state">
+        <div className="ide-loader" />
+        <p>Loading editor...</p>
+      </div>
+    )}>
       <MonacoEditor {...props} />
     </React.Suspense>
   );
@@ -128,6 +124,7 @@ const CodeEditor = () => {
   // Mobile view state: which main area is shown on mobile (<768px)
   const [mobileView, setMobileView] = useState('editor'); // 'editor' | 'explorer' | 'ai' | 'panel' | 'collaborators'
   const [isMobile, setIsMobile] = useState(typeof window !== 'undefined' && window.innerWidth < 768);
+  const [editorMountVersion, setEditorMountVersion] = useState(0);
   const [autoSave, setAutoSave] = useState(() => localStorage.getItem('devsync_autosave') !== 'false');
   const [fontSize, setFontSize] = useState(() => Number(localStorage.getItem('devsync_fontsize')) || 14);
   const [wordWrap, setWordWrap] = useState(() => localStorage.getItem('devsync_wordwrap') || 'on');
@@ -655,13 +652,22 @@ const CodeEditor = () => {
       provider.seedFileIfEmpty(activeFile, initialContent);
     }
 
-    const binding = new MonacoBinding(
-      yText,
-      model,
-      new Set([editor]),
-      provider.awareness
-    );
-    monacoBindingRef.current = binding;
+    let binding = null;
+    let disposed = false;
+    import('y-monaco').then(({ MonacoBinding }) => {
+      if (
+        disposed ||
+        editorRef.current !== editor ||
+        yDocRef.current !== yDoc ||
+        yProviderRef.current !== provider
+      ) return;
+
+      binding = new MonacoBinding(yText, model, new Set([editor]), provider.awareness);
+      monacoBindingRef.current = binding;
+      updateAwarenessCursorStyles(provider.awareness, cursorStyleElRef.current);
+    }).catch((error) => {
+      console.error('Could not initialize collaborative editor binding.', error);
+    });
 
     // Sync Y.Text edits back to React contents state for dirty tracking & auto-save
     const onYTextChange = () => {
@@ -683,13 +689,14 @@ const CodeEditor = () => {
     updateAwarenessCursorStyles(provider.awareness, cursorStyleElRef.current);
 
     return () => {
+      disposed = true;
       yText.unobserve(onYTextChange);
-      if (monacoBindingRef.current === binding) {
+      if (binding && monacoBindingRef.current === binding) {
         binding.destroy();
         monacoBindingRef.current = null;
       }
     };
-  }, [activeFile, projectId, accessStatus, autoSave, loading]);
+  }, [activeFile, projectId, accessStatus, autoSave, loading, editorMountVersion]);
 
   // Detect mobile viewport and keep mobile view state in sync
   // Debounced to avoid re-rendering on every pixel of drag.
@@ -716,6 +723,16 @@ const CodeEditor = () => {
   const showExplorer = isMobile ? mobileView === 'explorer' : sidebarOpen;
   const showAiPanel = isMobile ? mobileView === 'ai' : aiPanelOpen;
   const showBottomPanel = isMobile ? mobileView === 'panel' : bottomPanelOpen;
+
+  const openRoomManager = () => {
+    setRoomsModalOpen(true);
+    if (isMobile) setMobileView('collaborators');
+  };
+
+  const closeRoomManager = () => {
+    setRoomsModalOpen(false);
+    if (isMobile) setMobileView('editor');
+  };
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -878,6 +895,7 @@ const CodeEditor = () => {
 
   const handleEditorMount = (editor, monaco) => {
     editorRef.current = editor;
+    setEditorMountVersion((version) => version + 1);
 
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => {
       if (activeFileRef.current && saveFileRef.current) saveFileRef.current(activeFileRef.current);
@@ -891,23 +909,6 @@ const CodeEditor = () => {
       setCursorPosition({ lineNumber: e.position.lineNumber, column: e.position.column });
     });
 
-    // Attach Yjs binding immediately when editor mounts for the active file
-    const yDoc = yDocRef.current;
-    const provider = yProviderRef.current;
-    const file = activeFileRef.current;
-    if (yDoc && provider && file) {
-      const model = editor.getModel();
-      if (model) {
-        if (monacoBindingRef.current) monacoBindingRef.current.destroy();
-        const yText = yDoc.getText(`file:${file}`);
-        const initialContent = contentsRef.current[file] ?? '';
-        if (yText.length === 0 && initialContent) {
-          provider.seedFileIfEmpty(file, initialContent);
-        }
-        monacoBindingRef.current = new MonacoBinding(yText, model, new Set([editor]), provider.awareness);
-        updateAwarenessCursorStyles(provider.awareness, cursorStyleElRef.current);
-      }
-    }
   };
 
   const handleSwitchRoom = (room) => {
@@ -1043,10 +1044,16 @@ const CodeEditor = () => {
       <EditorToolbar
         projectTitle={projectTitle}
         roomVisibility={currentRoom?.visibility || 'public'}
-        onOpenRoomsModal={() => setRoomsModalOpen(true)}
-        onToggleAI={() => setAiPanelOpen((p) => !p)}
+        onOpenRoomsModal={openRoomManager}
+        onToggleAI={() => {
+          if (isMobile) setMobileView((view) => (view === 'ai' ? 'editor' : 'ai'));
+          else setAiPanelOpen((p) => !p);
+        }}
         aiPanelOpen={aiPanelOpen}
-        onToggleBottomPanel={() => setBottomPanelOpen((p) => !p)}
+        onToggleBottomPanel={() => {
+          if (isMobile) setMobileView((view) => (view === 'panel' ? 'editor' : 'panel'));
+          else setBottomPanelOpen((p) => !p);
+        }}
         bottomPanelOpen={bottomPanelOpen}
         sidebarOpen={sidebarOpen}
         onToggleSidebar={() => setSidebarOpen((p) => !p)}
@@ -1071,12 +1078,10 @@ const CodeEditor = () => {
         toastMessage={toastMessage}
       />
 
-      <MobilePanelNav mobileView={mobileView} setMobileView={setMobileView} />
-
       <div className="ide-body">
         {showExplorer && (
           <>
-            <div style={{ width: `${sidebarWidth}px`, flexShrink: 0, display: 'flex', minHeight: 0 }}>
+            <div style={{ width: isMobile ? '100%' : `${sidebarWidth}px`, flexShrink: 0, display: 'flex', minHeight: 0 }}>
               <FileExplorer
                 nodes={nodes}
                 activeFile={activeFile}
@@ -1115,6 +1120,7 @@ const CodeEditor = () => {
             ) : activeFile ? (
               <LazyMonacoEditor
                 isMobile={isMobile}
+                isActive={!isMobile || mobileView === 'editor'}
                 height="100%"
                 width="100%"
                 path={`file:///workspace/${projectId}/${activeFile}`}
@@ -1212,10 +1218,13 @@ const CodeEditor = () => {
             )}
           </div>
 
-          {aiPanelOpen && (
+          {showAiPanel && (
             <AIAssistantPanel
               open={true}
-              onClose={() => setAiPanelOpen(false)}
+              onClose={() => {
+                if (isMobile) setMobileView('editor');
+                else setAiPanelOpen(false);
+              }}
               activeFile={activeFile}
               activeContent={contents[activeFile] ?? ''}
               user={selfUser}
@@ -1241,19 +1250,25 @@ const CodeEditor = () => {
         isMobile={isMobile}
       />
 
-      {bottomPanelOpen && (
+      {showBottomPanel && (
         <BottomPanel
           open={true}
-          onClose={() => setBottomPanelOpen(false)}
+          onClose={() => {
+            if (isMobile) setMobileView('editor');
+            else setBottomPanelOpen(false);
+          }}
           activeFile={activeFile}
-          onTogglePanel={() => setBottomPanelOpen((p) => !p)}
+          onTogglePanel={() => {
+            if (isMobile) setMobileView('editor');
+            else setBottomPanelOpen((p) => !p);
+          }}
           isMobile={isMobile}
         />
       )}
 
       <RoomManagerModal
         open={roomsModalOpen}
-        onClose={() => setRoomsModalOpen(false)}
+        onClose={closeRoomManager}
         currentRoom={currentRoom}
         currentProjectId={projectId}
         token={token}

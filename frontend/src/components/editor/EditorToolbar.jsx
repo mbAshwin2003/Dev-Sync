@@ -135,7 +135,7 @@ const EditorToolbar = memo(({
 
         <button
           type="button"
-          className="ide-toolbar-btn"
+          className="ide-toolbar-btn ide-toolbar-btn-share"
           onClick={handleOpenRoomsModal}
           title="Rooms & Shareable Invite Link"
         >
@@ -145,7 +145,7 @@ const EditorToolbar = memo(({
 
         <button
           type="button"
-          className={`ide-toolbar-btn ${aiPanelOpen ? 'active' : ''}`}
+          className={`ide-toolbar-btn ide-toolbar-btn-ai ${aiPanelOpen ? 'active' : ''}`}
           onClick={handleToggleAI}
           title="Open AI Coding Assistant"
         >
@@ -155,7 +155,7 @@ const EditorToolbar = memo(({
 
         <button
           type="button"
-          className={`ide-toolbar-btn ${bottomPanelOpen ? 'active' : ''}`}
+          className={`ide-toolbar-btn ide-toolbar-btn-panel ${bottomPanelOpen ? 'active' : ''}`}
           onClick={handleToggleBottomPanel}
           title="Open Bottom Panel (Terminal, Output, Problems, Tests)"
         >
@@ -173,7 +173,7 @@ const EditorToolbar = memo(({
 
         <button
           type="button"
-          className="ide-toolbar-btn"
+          className="ide-toolbar-btn ide-toolbar-btn-format"
           onClick={handleFormat}
           disabled={!hasActiveFile}
           title="Format Document (Shift+Alt+F)"
@@ -184,7 +184,7 @@ const EditorToolbar = memo(({
 
         <button
           type="button"
-          className={`ide-toolbar-btn primary ${dirtyCount > 0 ? 'has-dirty' : ''}`}
+          className={`ide-toolbar-btn ide-toolbar-btn-save primary ${dirtyCount > 0 ? 'has-dirty' : ''}`}
           onClick={handleSave}
           disabled={!hasActiveFile || isSaving}
           title="Save File (Ctrl+S)"
@@ -216,7 +216,7 @@ const EditorToolbar = memo(({
 
         <button
           type="button"
-          className="ide-icon-btn"
+          className="ide-icon-btn ide-toolbar-btn-download"
           onClick={handleDownload}
           disabled={!hasActiveFile}
           title="Download Active File"
@@ -226,7 +226,7 @@ const EditorToolbar = memo(({
 
         <button
           type="button"
-          className="ide-icon-btn"
+          className="ide-icon-btn ide-toolbar-btn-theme"
           onClick={handleToggleTheme}
           title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} Theme`}
         >
@@ -275,8 +275,9 @@ const EditorToolbar = memo(({
           <button
             type="button"
             className={`ide-mobile-view-btn ${mobileView === 'collaborators' ? 'active' : ''}`}
-            onClick={() => handleSetMobileView('collaborators')}
             title="Collaborators"
+            aria-label="Open collaborators and sharing"
+            onClick={onOpenRoomsModal}
           >
             <Users size={16} />
             <span>Collab</span>

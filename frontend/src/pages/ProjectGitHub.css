@@ -717,3 +717,137 @@
 }
 
 .gh-spin { animation: spin 1s linear infinite; }
+
+@media (max-width: 767px) {
+  .gh-page.container {
+    padding: 20px 16px max(36px, env(safe-area-inset-bottom));
+    gap: 16px;
+  }
+
+  .gh-header {
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .gh-title {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: clamp(1.4rem, 6vw, 1.85rem);
+    overflow-wrap: anywhere;
+  }
+
+  .gh-header-actions,
+  .gh-repo-banner-actions,
+  .gh-tasks-toolbar {
+    width: 100%;
+    align-items: stretch;
+  }
+
+  .gh-header-actions > button,
+  .gh-repo-banner-actions > button,
+  .gh-tasks-toolbar > button {
+    min-height: 44px;
+  }
+
+  .gh-repo-banner,
+  .gh-section-card {
+    padding: 14px;
+  }
+
+  .gh-repo-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .gh-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .gh-kpi-card {
+    align-items: flex-start;
+    gap: 8px;
+    padding: 12px;
+  }
+
+  .gh-kpi-card h3 {
+    font-size: 1.2rem;
+  }
+
+  .gh-kpi-icon {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+  }
+
+  .gh-tabs {
+    width: 100%;
+    padding-bottom: 6px;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .gh-tab {
+    min-height: 44px;
+    padding: 0 12px;
+  }
+
+  .gh-overview-grid,
+  .gh-kanban-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .gh-section-head {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .gh-filter-pills {
+    flex-wrap: wrap;
+  }
+
+  .gh-filter-pills button {
+    min-height: 40px;
+  }
+
+  .gh-table-wrap {
+    max-width: 100%;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .gh-table {
+    min-width: 560px;
+  }
+
+  .gh-modal-backdrop {
+    align-items: stretch;
+    padding: 0;
+  }
+
+  .gh-modal {
+    width: 100%;
+    max-width: none;
+    max-height: 100dvh;
+    height: 100dvh;
+    border-radius: 0;
+  }
+
+  .gh-modal-head,
+  .gh-modal-controls,
+  .gh-modal-form {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  .gh-modal-controls {
+    flex-wrap: wrap;
+  }
+
+  .gh-ext-icon {
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+  }
+}
